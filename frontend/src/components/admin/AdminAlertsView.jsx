@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { getWards, getAlerts } from '../../api';
+import { getWards, getAlerts, getAdminSmsLogs, sendAdminTestSms } from '../../api';
 import TriggerAlertModal from '../TriggerAlertModal';
 import DisseminationLog from '../DisseminationLog';
-import { AlertOctagon, Send, RefreshCw, MapPin } from 'lucide-react';
+import { AlertOctagon, Send, RefreshCw, MapPin, MessageSquareText, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function AdminAlertsView({ onShowToast }) {
   const [wards, setWards] = useState([]);
@@ -13,6 +13,13 @@ export default function AdminAlertsView({ onShowToast }) {
   const [isTriggerModalOpen, setIsTriggerModalOpen] = useState(false);
   const [isLoadingWards, setIsLoadingWards] = useState(true);
   const [wardsError, setWardsError] = useState(null);
+  const [lastTriggerSmsSummary, setLastTriggerSmsSummary] = useState(null);
+  const [smsLogsData, setSmsLogsData] = useState({ sms_mode: 'console', sms_enabled: false, min_risk_level: 'Warning', logs: [] });
+  const [isLoadingSmsLogs, setIsLoadingSmsLogs] = useState(true);
+  const [smsLogsError, setSmsLogsError] = useState(null);
+  const [testPhone, setTestPhone] = useState('');
+  const [isSendingTestSms, setIsSendingTestSms] = useState(false);
+  const [testSmsResult, setTestSmsResult] = useState(null);
 
   const loadAlerts = useCallback(async () => {
     try {
@@ -23,6 +30,20 @@ export default function AdminAlertsView({ onShowToast }) {
       setAlertsError(err.message || 'Failed to fetch alert dissemination log');
     } finally {
       setIsLoadingAlerts(false);
+    }
+  }, []);
+
+  const loadSmsLogs = useCallback(async () => {
+    try {
+      const data = await getAdminSmsLogs();
+      if (data) {
+        setSmsLogsData(data);
+      }
+      setSmsLogsError(null);
+    } catch (err) {
+      setSmsLogsError(err.message || 'Failed to load SMS alert logs');
+    } finally {
+      setIsLoadingSmsLogs(false);
     }
   }, []);
 
@@ -57,6 +78,19 @@ export default function AdminAlertsView({ onShowToast }) {
       .finally(() => {
         if (active) setIsLoadingAlerts(false);
       });
+    getAdminSmsLogs()
+      .then((data) => {
+        if (active && data) {
+          setSmsLogsData(data);
+          setSmsLogsError(null);
+        }
+      })
+      .catch((err) => {
+        if (active) setSmsLogsError(err.message || 'Failed to load SMS alert logs');
+      })
+      .finally(() => {
+        if (active) setIsLoadingSmsLogs(false);
+      });
     return () => {
       active = false;
     };
@@ -65,17 +99,70 @@ export default function AdminAlertsView({ onShowToast }) {
   const selectedWard = wards.find((w) => w.id === selectedWardId) || wards[0] || null;
 
   const handleAlertTriggered = async (result) => {
+    const apiResult = result.apiResult || {};
+    const summary = apiResult.dispatch_summary || {};
+    const smsScheduled = Boolean(summary.sms_scheduled);
+    const smsCount = summary.sms_recipient_count ?? 0;
+    const smsMode = apiResult.sms_mode || summary.sms_mode || 'console';
+
+    setLastTriggerSmsSummary({
+      wardName: result.wardName || 'selected ward',
+      district: result.district || '',
+      smsScheduled,
+      smsCount,
+      smsMode,
+    });
+
     if (onShowToast) {
-      onShowToast(`Emergency alert dispatched for ${result.wardName || 'selected ward'}.`);
+      if (smsScheduled && smsMode !== 'textbee') {
+        onShowToast(`Alert logged for ${result.wardName || 'ward'}; SMS simulated/logged in console mode for ${smsCount} citizen(s).`);
+      } else if (smsScheduled) {
+        onShowToast(`Alert dispatched for ${result.wardName || 'ward'}; SMS queued via TextBee for ${smsCount} citizen(s).`);
+      } else {
+        onShowToast(`Alert logged for ${result.wardName || 'selected ward'} (no SMS scheduled).`);
+      }
     }
     setIsLoadingAlerts(true);
-    await loadAlerts();
+    setIsLoadingSmsLogs(true);
+    await Promise.all([loadAlerts(), loadSmsLogs()]);
   };
 
   const refreshAlerts = () => {
     setIsLoadingAlerts(true);
+    setIsLoadingSmsLogs(true);
     setAlertsError(null);
+    setSmsLogsError(null);
     void loadAlerts();
+    void loadSmsLogs();
+  };
+
+  const handleSendTestSms = async (e) => {
+    e.preventDefault();
+    if (!testPhone.trim()) return;
+    setIsSendingTestSms(true);
+    setTestSmsResult(null);
+    try {
+      const res = await sendAdminTestSms(testPhone.trim());
+      const mode = res.sms_mode || smsLogsData.sms_mode || 'console';
+      const isConsole = res.status === 'console' || mode !== 'textbee';
+      setTestSmsResult({
+        kind: res.sent ? 'success' : isConsole ? 'info' : 'error',
+        message: isConsole
+          ? `Test SMS simulated/logged in console mode for ${res.phone_number} (not delivered).`
+          : res.sent
+          ? `Test SMS accepted by TextBee for ${res.phone_number}.`
+          : `Test SMS failed: ${res.detail || res.status}`,
+      });
+      setIsLoadingSmsLogs(true);
+      await loadSmsLogs();
+    } catch (err) {
+      setTestSmsResult({
+        kind: 'error',
+        message: err.message || 'Failed to send test SMS.',
+      });
+    } finally {
+      setIsSendingTestSms(false);
+    }
   };
 
   return (
@@ -93,7 +180,7 @@ export default function AdminAlertsView({ onShowToast }) {
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-1 font-medium">
-              Broadcast verified WhatsApp emergency evacuation orders to target ward subscribers and field teams.
+              Prepare officer-initiated WhatsApp alert links and dispatch SMS alerts via TextBee (or console mode) to opted-in district citizens.
             </p>
           </div>
 
@@ -155,6 +242,147 @@ export default function AdminAlertsView({ onShowToast }) {
             <Send className="w-4 h-4" />
             <span>Send Alert to Ward</span>
           </button>
+        </div>
+
+        {lastTriggerSmsSummary && (
+          <div className={`p-3 rounded-lg border text-xs flex items-start gap-2 ${
+            lastTriggerSmsSummary.smsScheduled && lastTriggerSmsSummary.smsMode === 'textbee'
+              ? 'bg-blue-50 border-blue-200 text-blue-900'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}>
+            <MessageSquareText className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold">
+                Last Trigger SMS Status ({lastTriggerSmsSummary.wardName}):{' '}
+              </span>
+              {lastTriggerSmsSummary.smsScheduled ? (
+                lastTriggerSmsSummary.smsMode === 'textbee' ? (
+                  <span>
+                    SMS queued via TextBee for {lastTriggerSmsSummary.smsCount} opted-in citizen(s) in {lastTriggerSmsSummary.district}.
+                  </span>
+                ) : (
+                  <span>
+                    SMS simulated/logged in console mode for {lastTriggerSmsSummary.smsCount} opted-in citizen(s) in {lastTriggerSmsSummary.district} (not delivered — SMS_ENABLED=false or missing TextBee credentials).
+                  </span>
+                )
+              ) : (
+                <span>
+                  No SMS scheduled (0 opted-in citizens or risk below threshold; mode: {lastTriggerSmsSummary.smsMode}).
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Admin SMS Panel (Officials Only) */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <MessageSquareText className="w-4 h-4 text-emerald-700" />
+              <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
+                SMS Gateway &amp; Recent Delivery Log (TextBee)
+              </h3>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                smsLogsData.sms_mode === 'textbee'
+                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                  : 'bg-amber-100 text-amber-900 border border-amber-200'
+              }`}>
+                Mode: {smsLogsData.sms_mode === 'textbee' ? 'TEXTBEE LIVE' : 'CONSOLE (SIMULATED)'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Min risk threshold: <strong>{smsLogsData.min_risk_level}</strong> • Showing up to 50 most recent SMS attempts
+            </p>
+          </div>
+
+          <form onSubmit={handleSendTestSms} className="flex flex-wrap items-center gap-2">
+            <input
+              type="tel"
+              value={testPhone}
+              onChange={(e) => setTestPhone(e.target.value)}
+              placeholder="+91 9876543210"
+              aria-label="Test SMS phone number"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 w-44"
+              required
+            />
+            <button
+              type="submit"
+              disabled={isSendingTestSms}
+              className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white rounded-lg text-xs font-bold cursor-pointer"
+            >
+              {isSendingTestSms ? 'Sending...' : 'Send Test SMS'}
+            </button>
+          </form>
+        </div>
+
+        {testSmsResult && (
+          <div className={`p-2.5 rounded-lg border text-xs flex items-center gap-2 ${
+            testSmsResult.kind === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : testSmsResult.kind === 'info'
+              ? 'bg-amber-50 border-amber-200 text-amber-900'
+              : 'bg-red-50 border-red-200 text-red-900'
+          }`}>
+            {testSmsResult.kind === 'error' ? (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
+            <span>{testSmsResult.message}</span>
+          </div>
+        )}
+
+        {smsLogsError && (
+          <p role="alert" className="text-xs text-red-700">{smsLogsError}</p>
+        )}
+
+        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-100 border-b border-slate-200 text-slate-700">
+              <tr>
+                <th className="p-2.5">TIME (UTC)</th>
+                <th className="p-2.5">AREA</th>
+                <th className="p-2.5">RISK</th>
+                <th className="p-2.5">STATUS</th>
+                <th className="p-2.5">DETAIL</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoadingSmsLogs ? (
+                <tr>
+                  <td colSpan="5" className="p-4 text-center text-slate-500">Loading SMS logs...</td>
+                </tr>
+              ) : (smsLogsData.logs || []).length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="p-4 text-center text-slate-500 italic">No SMS alert attempts recorded yet.</td>
+                </tr>
+              ) : (
+                smsLogsData.logs.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50">
+                    <td className="p-2.5 whitespace-nowrap text-slate-600">
+                      {new Date(row.sent_at).toISOString().replace('T', ' ').slice(0, 19)}
+                    </td>
+                    <td className="p-2.5 font-semibold text-slate-900 capitalize">{row.area}</td>
+                    <td className="p-2.5 text-slate-700">{row.risk_level}</td>
+                    <td className="p-2.5">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                        row.status === 'sent'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : row.status === 'console'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {row.status}
+                      </span>
+                    </td>
+                    <td className="p-2.5 text-slate-600 max-w-xs truncate">{row.detail || '—'}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 

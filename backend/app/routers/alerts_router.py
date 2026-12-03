@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 from typing import List, Optional
@@ -16,6 +17,7 @@ from backend.app.services.sms_alert_service import (
     risk_meets_threshold,
     send_area_sms_alert_background,
 )
+from backend.app.services.sms_provider import get_sms_mode, get_sms_provider
 from backend.app.config import settings
 
 logger = logging.getLogger("alerts_router")
@@ -43,6 +45,7 @@ def trigger_alert(
     subscribers = db.query(Subscriber).filter(Subscriber.ward_id == ward.id).all()
     sms_user_count = 0
     sms_scheduled = False
+    sms_mode = get_sms_mode(get_sms_provider())
     try:
         should_send_sms = risk_meets_threshold(risk_level, settings.SMS_MIN_RISK_LEVEL)
     except ValueError as exc:
@@ -76,6 +79,7 @@ def trigger_alert(
                 "message_text": payload.custom_message or f"[{risk_level.upper()}] Emergency advisory notification issued for {ward.name}.",
                 "recipient_count": 0,
                 "triggered_by": triggered_by_str,
+                "sms_mode": sms_mode,
                 "dispatch_summary": {
                     "total_subscribers": 0,
                     "whatsapp_sent": 0,
@@ -83,6 +87,7 @@ def trigger_alert(
                     "recipient_results": [],
                     "sms_scheduled": False,
                     "sms_recipient_count": 0,
+                    "sms_mode": sms_mode,
                 }
             }
 
@@ -126,13 +131,29 @@ def trigger_alert(
 
     message_content = payload.custom_message or f"[{risk_level.upper()}] Emergency advisory notification issued for {ward.name}."
 
+    channels_used = []
+    if whatsapp_cnt > 0:
+        channels_used.append("whatsapp")
+    if sms_scheduled:
+        channels_used.append("sms")
+    alert_channel = "+".join(channels_used) if channels_used else "none"
+    total_recipient_count = whatsapp_cnt + (sms_user_count if sms_scheduled else 0)
+
+    delivery_payload = {
+        "recipient_results": dispatch_results,
+        "whatsapp_sent": whatsapp_cnt,
+        "sms_scheduled": sms_scheduled,
+        "sms_recipient_count": sms_user_count,
+        "sms_mode": sms_mode,
+    }
+
     alert_obj = Alert(
         ward_id=ward.id,
         risk_level=risk_level,
-        channel="whatsapp" if whatsapp_cnt else "sms",
+        channel=alert_channel,
         message_text=message_content,
-        recipient_count=whatsapp_cnt or sms_user_count,
-        delivery_status=str(dispatch_results),
+        recipient_count=total_recipient_count,
+        delivery_status=json.dumps(delivery_payload),
         triggered_by=triggered_by_str
     )
     db.add(alert_obj)
@@ -150,8 +171,9 @@ def trigger_alert(
         "risk_level": alert_obj.risk_level,
         "channel": alert_obj.channel,
         "message_text": alert_obj.message_text,
-        "recipient_count": whatsapp_cnt,
+        "recipient_count": alert_obj.recipient_count,
         "triggered_by": triggered_by_str,
+        "sms_mode": sms_mode,
         "whatsapp_url": primary_wa_url,
         "broadcast_url": primary_broadcast_url,
         "dispatch_summary": {
@@ -161,6 +183,7 @@ def trigger_alert(
             "recipient_results": dispatch_results,
             "sms_scheduled": sms_scheduled,
             "sms_recipient_count": sms_user_count,
+            "sms_mode": sms_mode,
         }
     }
 

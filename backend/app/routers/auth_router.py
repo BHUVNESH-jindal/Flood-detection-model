@@ -1,12 +1,19 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 import time
 import httpx
 from typing import Optional
 from backend.app.config import settings
 from backend.app.database import get_db
-from backend.app.models.db_models import User
-from backend.app.schemas.api_schemas import LoginRequest, GoogleAuthRequest, TokenResponse, UserOut
+from backend.app.models.db_models import User, Ward
+from backend.app.schemas.api_schemas import (
+    LoginRequest,
+    GoogleAuthRequest,
+    TokenResponse,
+    UserOut,
+    UpdateUserSMSPreferencesRequest,
+)
 from backend.app.services.auth_service import (
     verify_password, hash_password, create_access_token, get_current_user,
     check_login_lockout, record_failed_login, record_successful_login
@@ -140,6 +147,27 @@ def verify_google_identity(
 
     return email, full_name
 
+
+def resolve_ward_district(db: Session, district: str) -> str:
+    """Validate district against monitored Ward districts and return its canonical form."""
+    cleaned = (district or "").strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="District is required",
+        )
+    ward = (
+        db.query(Ward)
+        .filter(func.lower(func.trim(Ward.district)) == cleaned.casefold())
+        .first()
+    )
+    if not ward:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"District '{cleaned}' does not match any monitored ward district.",
+        )
+    return ward.district.strip()
+
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     ip = request.client.host if request.client else "unknown"
@@ -166,7 +194,10 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         role=user.role,
         username=user.username,
         full_name=user.full_name,
-        email=user.email
+        email=user.email,
+        district=user.district,
+        phone_number=user.phone_number,
+        sms_opt_in=user.sms_opt_in,
     )
 
 
@@ -181,6 +212,7 @@ def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depe
         credential=payload.credential,
         access_token=payload.access_token,
     )
+    canonical_district = resolve_ward_district(db, payload.district)
 
     # ── Upsert the citizen viewer profile ─────────────────────────────────────
     user = db.query(User).filter(
@@ -207,7 +239,7 @@ def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depe
             full_name=full_name,
             hashed_password=hash_password(f"google_oauth_{email}_{time.time()}"),
             role="viewer",
-            district=payload.district,
+            district=canonical_district,
             phone_number=payload.phone_number,
             sms_opt_in=payload.sms_opt_in
         )
@@ -223,8 +255,8 @@ def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depe
         if user.phone_number != payload.phone_number:
             user.phone_number = payload.phone_number
             changed = True
-        if user.district != payload.district:
-            user.district = payload.district
+        if user.district != canonical_district:
+            user.district = canonical_district
             changed = True
         if user.sms_opt_in != payload.sms_opt_in:
             user.sms_opt_in = payload.sms_opt_in
@@ -240,10 +272,44 @@ def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depe
         role=user.role,
         username=user.username,
         full_name=user.full_name,
-        email=user.email
+        email=user.email,
+        district=user.district,
+        phone_number=user.phone_number,
+        sms_opt_in=user.sms_opt_in,
     )
 
 
 @router.get("/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+@router.patch("/me", response_model=UserOut)
+def update_my_sms_preferences(
+    payload: UpdateUserSMSPreferencesRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Update the authenticated user's own phone number and SMS opt-in preference."""
+    next_phone = (
+        payload.phone_number
+        if "phone_number" in payload.model_fields_set
+        else current_user.phone_number
+    )
+    next_opt_in = (
+        payload.sms_opt_in
+        if payload.sms_opt_in is not None
+        else current_user.sms_opt_in
+    )
+
+    if next_opt_in and not next_phone:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="A valid phone number is required when SMS alerts are enabled.",
+        )
+
+    current_user.phone_number = next_phone
+    current_user.sms_opt_in = next_opt_in
+    db.commit()
+    db.refresh(current_user)
     return current_user

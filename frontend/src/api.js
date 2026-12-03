@@ -200,6 +200,13 @@ export async function getCurrentUserProfile() {
  return await apiFetch('/auth/me');
 }
 
+export async function updateMySmsPreferences(preferences) {
+ return await apiFetch('/auth/me', {
+ method: 'PATCH',
+ body: JSON.stringify(preferences)
+ });
+}
+
 export function logoutUser() {
  setAuthToken(null);
 }
@@ -305,6 +312,31 @@ export async function getAlerts(filters = {}) {
  return data.map((alt) => {
  const d = new Date(alt.timestamp);
  const formattedTime = `${d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })} IST`;
+ const channels = alt.channel
+  ? alt.channel.split('+').map((c) => c.trim().toUpperCase()).filter(Boolean)
+  : ['WHATSAPP'];
+
+ let parsedDelivery = alt.delivery_status;
+ if (typeof alt.delivery_status === 'string' && alt.delivery_status.trim().startsWith('{')) {
+  try {
+   parsedDelivery = JSON.parse(alt.delivery_status);
+  } catch {
+   parsedDelivery = alt.delivery_status;
+  }
+ }
+
+ const smsScheduled = Boolean(parsedDelivery && typeof parsedDelivery === 'object' && parsedDelivery.sms_scheduled);
+ const smsRecipientCount = parsedDelivery && typeof parsedDelivery === 'object' ? (parsedDelivery.sms_recipient_count ?? 0) : 0;
+ const smsMode = parsedDelivery && typeof parsedDelivery === 'object' ? (parsedDelivery.sms_mode || null) : null;
+
+ let statusLabel = 'LOGGED';
+ if (smsScheduled && smsMode === 'console') {
+  statusLabel = channels.includes('WHATSAPP') ? 'WA PREPARED • SMS SIMULATED' : 'SMS SIMULATED (CONSOLE)';
+ } else if (smsScheduled && smsMode === 'textbee') {
+  statusLabel = channels.includes('WHATSAPP') ? 'WA PREPARED • SMS QUEUED' : 'SMS QUEUED (TEXTBEE)';
+ } else if (channels.includes('WHATSAPP')) {
+  statusLabel = 'WA LINK PREPARED';
+ }
 
  return {
  id: `ALT-2026-${alt.id.toString().padStart(4, '0')}`,
@@ -318,11 +350,13 @@ export async function getAlerts(filters = {}) {
  riskLevel: (alt.risk_level || 'WARNING').toUpperCase(),
  triggerType: alt.triggered_by?.includes('manual') ? 'MANUAL_OFFICIAL_OVERRIDE' : 'AUTOMATED_SYSTEM_TRIGGER',
  triggeredBy: alt.triggered_by || 'Background Monitor',
- channels: alt.channel ? [alt.channel.toUpperCase()] : ['WHATSAPP'],
- recipientsCount: alt.recipient_count || 5,
- deliveryRate: 100.0,
- status: 'DELIVERED',
- deliveryStatus: alt.delivery_status,
+ channels,
+ recipientsCount: alt.recipient_count ?? 0,
+ status: statusLabel,
+ deliveryStatus: parsedDelivery,
+ smsScheduled,
+ smsRecipientCount,
+ smsMode,
  messageSummary: alt.message_text
  };
  });
@@ -345,6 +379,17 @@ export async function sendEmailRiskReport(reportData) {
  return await apiFetch('/alerts/email-report', {
  method: 'POST',
  body: JSON.stringify(reportData)
+ });
+}
+
+export async function getAdminSmsLogs() {
+ return await apiFetch('/admin/sms/logs');
+}
+
+export async function sendAdminTestSms(phoneNumber) {
+ return await apiFetch('/admin/sms/test', {
+ method: 'POST',
+ body: JSON.stringify({ phone_number: phoneNumber })
  });
 }
 

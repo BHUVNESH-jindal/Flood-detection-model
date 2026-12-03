@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from backend.app.config import settings
 from backend.app.database import SessionLocal
 from backend.app.models.db_models import SMSAlertLog, User
-from backend.app.services.sms_provider import SMSProvider, get_sms_provider
+from backend.app.services.sms_provider import SMSProvider, get_sms_mode, get_sms_provider
 
 logger = logging.getLogger("sms_alert_service")
 
@@ -70,6 +70,7 @@ def dispatch_area_sms_alert(
                     SMSAlertLog.user_id.in_(candidate_ids),
                     SMSAlertLog.area == area_key,
                     SMSAlertLog.sent_at >= cutoff,
+                    SMSAlertLog.status == "sent",
                 )
                 .all()
             )
@@ -117,6 +118,7 @@ def dispatch_area_sms_alert(
     )
     return {
         "status": status,
+        "mode": get_sms_mode(selected_provider),
         "attempted": len(recipients),
         "sent": sent_count,
         "failed": failed_count,

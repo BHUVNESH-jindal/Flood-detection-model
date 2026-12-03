@@ -98,12 +98,11 @@ The API enforces Role-Based Access Control (RBAC) via JWT Bearer Tokens:
    - **Garhwali (`gar`)**: "🚨 भूस्खलन र बाड़ै चेतावनी..."
    - **English (`en`)**: "🚨 LANDSLIDE & FLASH-FLOOD EMERGENCY WARNING..."
 
-2. **Registered-user SMS alerts**:
-   Risk alerts at or above `SMS_MIN_RISK_LEVEL` are queued for opted-in users in
-   the matching district. TextBee sends in batches, with a per-user/district
-   cooldown; provider attempts and outcomes are recorded in `sms_alert_logs`.
-   SMS sending runs as a FastAPI background task. The existing WhatsApp
-   subscriber flow is unchanged and does not provide an SMS fallback.
+2. **Registered-user SMS alerts (TextBee / Console)**:
+   - Default mode is **`console`** (`SMS_ENABLED=false` or missing `TEXTBEE_API_KEY` / `TEXTBEE_DEVICE_ID`), which logs SMS payloads without delivering them.
+   - SMS alerts are queued as a FastAPI background task **when an official triggers an alert (`POST /alerts/trigger`), invokes `POST /admin/alerts/simulate`, or simulates a high-risk reading (`POST /wards/{id}/simulate-reading`)** — not automatically by a background risk job (`apscheduler` in `requirements.txt` is unused for alert dispatch).
+   - Configuration variables: `SMS_ENABLED`, `TEXTBEE_API_KEY`, `TEXTBEE_DEVICE_ID`, `SMS_MIN_RISK_LEVEL` (default `Warning`), `SMS_COOLDOWN_MINUTES` (default `60`, applied only to `sent` rows), and `SMS_BATCH_SIZE` (default `50`).
+   - Officer-initiated `wa.me` WhatsApp deep links remain separate and do not act as an SMS fallback.
 
 ---
 

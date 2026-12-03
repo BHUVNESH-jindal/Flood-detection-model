@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useGoogleLogin } from '@react-oauth/google';
 import { 
   ShieldCheck, 
@@ -13,7 +13,7 @@ import {
   EyeOff,
   Loader2
 } from 'lucide-react';
-import { loginUser, loginWithGoogle } from '../../api';
+import { getWards, loginUser, loginWithGoogle } from '../../api';
 
 export default function LoginPage({ 
   onLoginSuccess, 
@@ -28,8 +28,29 @@ export default function LoginPage({
   const [password, setPassword] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [district, setDistrict] = useState('');
+  const [districtOptions, setDistrictOptions] = useState([]);
+  const [districtsLoading, setDistrictsLoading] = useState(true);
   const [smsOptIn, setSmsOptIn] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getWards()
+      .then((wards) => {
+        if (!active) return;
+        const unique = [...new Set((wards || []).map((w) => w.district?.trim()).filter(Boolean))].sort();
+        setDistrictOptions(unique);
+      })
+      .catch(() => {
+        if (active) setDistrictOptions([]);
+      })
+      .finally(() => {
+        if (active) setDistrictsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Status & feedback
   const [isLoading, setIsLoading] = useState(false);
@@ -66,6 +87,9 @@ export default function LoginPage({
             full_name: res.full_name,
             email: res.email,
             role: res.role,
+            district: res.district ?? district,
+            phone_number: res.phone_number ?? phoneNumber,
+            sms_opt_in: res.sms_opt_in ?? smsOptIn,
             token: res.access_token,
             authMethod: 'google',
           });
@@ -135,6 +159,9 @@ export default function LoginPage({
             full_name: res.full_name,
             email: res.email,
             role: res.role,
+            district: res.district ?? null,
+            phone_number: res.phone_number ?? null,
+            sms_opt_in: res.sms_opt_in ?? true,
             token: res.access_token,
             authMethod: 'email_password'
           });
@@ -293,19 +320,26 @@ export default function LoginPage({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
+                  <label htmlFor="signup-district" className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
                     DISTRICT
                   </label>
-                  <input
-                    type="text"
+                  <select
+                    id="signup-district"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="e.g. Chamoli"
-                    autoComplete="address-level2"
-                    maxLength={100}
-                    className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-white transition-all"
+                    disabled={districtsLoading}
+                    className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 rounded-xl text-xs text-white focus:outline-none focus:border-white transition-all cursor-pointer disabled:opacity-60"
                     required
-                  />
+                  >
+                    <option value="" className="bg-[#0a0c10] text-slate-400">
+                      {districtsLoading ? 'Loading monitored districts...' : 'Select a monitored district...'}
+                    </option>
+                    {districtOptions.map((d) => (
+                      <option key={d} value={d} className="bg-[#0a0c10] text-white">
+                        {d}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <label className="flex items-start gap-2 text-[11px] text-slate-400">
                   <input

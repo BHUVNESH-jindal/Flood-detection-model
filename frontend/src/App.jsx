@@ -134,6 +134,15 @@ export default function App() {
  showToast('Logged out of Citizen Profile.');
  };
 
+ const handleUpdateUser = (updatedFields) => {
+ setCurrentUser((prev) => {
+ if (!prev) return prev;
+ const merged = { ...prev, ...updatedFields };
+ localStorage.setItem('flood_flash_user', JSON.stringify(merged));
+ return merged;
+ });
+ };
+
  // Admin Officer Login / Logout Handlers
  const handleAdminLoginSuccess = (officer) => {
  setCurrentOfficer(officer);
@@ -282,6 +291,7 @@ export default function App() {
  onOpenLogin={handleOpenLogin}
  currentUser={currentUser}
  onLogout={handleLogout}
+ onUpdateUser={handleUpdateUser}
  onOpenLanding={handleOpenLanding}
  />
 

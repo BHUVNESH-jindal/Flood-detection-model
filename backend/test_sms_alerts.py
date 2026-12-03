@@ -11,9 +11,8 @@ from sqlalchemy.pool import StaticPool
 
 from backend.app.config import settings
 from backend.app.database import Base
-from backend.app.models.db_models import SMSAlertLog, User
+from backend.app.models.db_models import Alert, SMSAlertLog, Subscriber, User, Ward
 from backend.app.database import get_db
-from backend.app.models.db_models import Ward
 from backend.app.services.auth_service import create_access_token
 from backend.app.services.phone_utils import normalize_phone_number
 from backend.app.services.sms_alert_service import dispatch_area_sms_alert
@@ -108,6 +107,56 @@ class SMSAlertTests(unittest.TestCase):
         self.assertEqual(result["status"], "cooldown")
         self.assertEqual(len(provider.calls), 1)
         self.assertEqual(self.session.query(SMSAlertLog).count(), 1)
+
+    def test_failed_send_does_not_block_immediate_retry(self):
+        self.add_user("resident", "Chamoli", "+919876543210")
+        first_time = datetime(2026, 11, 26, 12, 0)
+        failed_provider = FakeProvider(SMSResult("failed", False, "gateway error"))
+        first_result = dispatch_area_sms_alert(
+            self.session,
+            "Chamoli",
+            "Critical",
+            failed_provider,
+            first_time,
+        )
+        self.assertEqual(first_result["status"], "failed")
+
+        retry_provider = FakeProvider(SMSResult("sent", True, "accepted"))
+        retry_result = dispatch_area_sms_alert(
+            self.session,
+            "Chamoli",
+            "Critical",
+            retry_provider,
+            first_time + timedelta(seconds=10),
+        )
+        self.assertEqual(retry_result["status"], "sent")
+        self.assertEqual(retry_result["sent"], 1)
+        self.assertEqual(len(retry_provider.calls), 1)
+        self.assertEqual(self.session.query(SMSAlertLog).count(), 2)
+
+    def test_console_send_does_not_block_immediate_retry(self):
+        self.add_user("resident", "Chamoli", "+919876543210")
+        first_time = datetime(2026, 11, 26, 12, 0)
+        console_provider = FakeProvider(SMSResult("console", False, "logged to console"))
+        first_result = dispatch_area_sms_alert(
+            self.session,
+            "Chamoli",
+            "Critical",
+            console_provider,
+            first_time,
+        )
+        self.assertEqual(first_result["status"], "console")
+
+        retry_provider = FakeProvider(SMSResult("sent", True, "accepted"))
+        retry_result = dispatch_area_sms_alert(
+            self.session,
+            "Chamoli",
+            "Critical",
+            retry_provider,
+            first_time + timedelta(seconds=10),
+        )
+        self.assertEqual(retry_result["status"], "sent")
+        self.assertEqual(retry_result["sent"], 1)
 
     def test_provider_failure_is_logged_without_raising(self):
         user = self.add_user("resident", "Chamoli", "+919876543210")
@@ -290,6 +339,177 @@ class SMSAdminEndpointTests(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_google_signup_rejects_unknown_district_with_422(self):
+        auth_router = import_module("backend.app.routers.auth_router")
+        with patch.object(
+            auth_router,
+            "verify_google_identity",
+            return_value=("citizen.bad.dist@example.com", "Citizen Bad District"),
+        ):
+            response = self.client.post(
+                "/auth/google",
+                json={
+                    "credential": "mock-token",
+                    "phone_number": "9876543210",
+                    "district": "NonExistentDistrict",
+                    "sms_opt_in": True,
+                },
+            )
+        self.assertEqual(response.status_code, 422)
+
+    def test_authenticated_user_can_update_phone_and_sms_opt_in(self):
+        citizen = User(
+            username="citizen_prefs",
+            email="citizen.prefs@example.com",
+            hashed_password="unused",
+            role="viewer",
+            full_name="Citizen Prefs",
+            district="Chamoli",
+            phone_number="+919876543210",
+            sms_opt_in=True,
+        )
+        self.session.add(citizen)
+        self.session.commit()
+        citizen_token = create_access_token({"sub": citizen.username, "role": citizen.role})
+
+        unauth = self.client.patch("/auth/me", json={"sms_opt_in": False})
+        self.assertEqual(unauth.status_code, 401)
+
+        bad_phone = self.client.patch(
+            "/auth/me",
+            headers={"Authorization": f"Bearer {citizen_token}"},
+            json={"phone_number": "123"},
+        )
+        self.assertEqual(bad_phone.status_code, 422)
+
+        updated = self.client.patch(
+            "/auth/me",
+            headers={"Authorization": f"Bearer {citizen_token}"},
+            json={"phone_number": "98123 45678", "sms_opt_in": False},
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json()["phone_number"], "+919812345678")
+        self.assertFalse(updated.json()["sms_opt_in"])
+
+        self.session.refresh(citizen)
+        self.assertEqual(citizen.phone_number, "+919812345678")
+        self.assertFalse(citizen.sms_opt_in)
+
+        clear_while_opted_in = self.client.patch(
+            "/auth/me",
+            headers={"Authorization": f"Bearer {citizen_token}"},
+            json={"phone_number": "", "sms_opt_in": True},
+        )
+        self.assertEqual(clear_while_opted_in.status_code, 422)
+
+    def test_admin_sms_logs_requires_official_and_returns_recent_50(self):
+        viewer = User(
+            username="logs_viewer",
+            email="logs.viewer@example.com",
+            hashed_password="unused",
+            role="viewer",
+            full_name="Logs Viewer",
+        )
+        self.session.add(viewer)
+        base_time = datetime(2026, 11, 26, 10, 0)
+        for idx in range(55):
+            self.session.add(
+                SMSAlertLog(
+                    user_id=self.official.id,
+                    area="chamoli",
+                    risk_level="Warning",
+                    sent_at=base_time + timedelta(minutes=idx),
+                    status="console",
+                    detail=f"log-{idx}",
+                )
+            )
+        self.session.commit()
+        viewer_token = create_access_token({"sub": viewer.username, "role": viewer.role})
+
+        self.assertEqual(self.client.get("/admin/sms/logs").status_code, 401)
+        self.assertEqual(
+            self.client.get("/admin/sms/logs", headers={"Authorization": f"Bearer {viewer_token}"}).status_code,
+            403,
+        )
+
+        res = self.client.get(
+            "/admin/sms/logs",
+            headers={"Authorization": f"Bearer {self.token}"},
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data["sms_mode"], "console")
+        self.assertEqual(len(data["logs"]), 50)
+        self.assertEqual(data["logs"][0]["detail"], "log-54")
+
+    def test_trigger_alert_combines_whatsapp_and_sms_channel_and_counts(self):
+        ward = self.session.query(Ward).first()
+        self.session.add(
+            Subscriber(
+                ward_id=ward.id,
+                name="WA Sub",
+                phone_number="+919876543211",
+                role="resident",
+                whatsapp_opted_in=True,
+                preferred_language="en",
+            )
+        )
+        self.session.add(
+            User(
+                username="sms_citizen",
+                email="sms.citizen@example.com",
+                hashed_password="unused",
+                role="viewer",
+                full_name="SMS Citizen",
+                district="Chamoli",
+                phone_number="+919876543212",
+                sms_opt_in=True,
+            )
+        )
+        self.session.commit()
+
+        alerts_router = import_module("backend.app.routers.alerts_router")
+        with patch.object(alerts_router, "send_area_sms_alert_background") as bg_sms:
+            res = self.client.post(
+                "/alerts/trigger",
+                headers={"Authorization": f"Bearer {self.token}"},
+                json={"ward_id": ward.id, "risk_level": "Critical"},
+            )
+
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["channel"], "whatsapp+sms")
+        self.assertEqual(body["recipient_count"], 3)  # 1 WA subscriber + 2 opted-in Chamoli users (official + citizen)
+        self.assertEqual(body["sms_mode"], "console")
+        self.assertTrue(body["dispatch_summary"]["sms_scheduled"])
+        self.assertEqual(body["dispatch_summary"]["sms_recipient_count"], 2)
+        bg_sms.assert_called_once_with("Chamoli", "Critical")
+
+        stored_alert = self.session.query(Alert).filter_by(id=body["id"]).one()
+        self.assertEqual(stored_alert.channel, "whatsapp+sms")
+        self.assertEqual(stored_alert.recipient_count, 3)
+
+    def test_trigger_alert_reports_textbee_mode_when_configured(self):
+        ward = self.session.query(Ward).first()
+        alerts_router = import_module("backend.app.routers.alerts_router")
+        with (
+            patch.object(settings, "SMS_ENABLED", True),
+            patch.object(settings, "SMS_PROVIDER", "textbee"),
+            patch.object(settings, "TEXTBEE_API_KEY", "fake-key"),
+            patch.object(settings, "TEXTBEE_DEVICE_ID", "fake-device"),
+            patch.object(alerts_router, "send_area_sms_alert_background"),
+        ):
+            res = self.client.post(
+                "/alerts/trigger",
+                headers={"Authorization": f"Bearer {self.token}"},
+                json={"ward_id": ward.id, "risk_level": "Critical"},
+            )
+
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["sms_mode"], "textbee")
+        self.assertEqual(body["dispatch_summary"]["sms_mode"], "textbee")
 
 
 class SMSUserMigrationTests(unittest.TestCase):

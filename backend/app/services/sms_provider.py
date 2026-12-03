@@ -23,6 +23,8 @@ class SMSProvider(Protocol):
 
 
 class ConsoleProvider:
+    mode = "console"
+
     def send(self, recipients: list[str], message: str) -> SMSResult:
         logger.info("SMS console provider; recipients=%d; message=%s", len(recipients), message)
         return SMSResult(
@@ -33,6 +35,8 @@ class ConsoleProvider:
 
 
 class TextBeeProvider:
+    mode = "textbee"
+
     def __init__(
         self,
         api_key: str,
@@ -93,3 +97,8 @@ def get_sms_provider() -> SMSProvider:
         device_id=settings.TEXTBEE_DEVICE_ID,
         base_url=settings.TEXTBEE_BASE_URL,
     )
+
+
+def get_sms_mode(provider: SMSProvider | None = None) -> str:
+    selected = provider or get_sms_provider()
+    return getattr(selected, "mode", "textbee" if isinstance(selected, TextBeeProvider) else "console")

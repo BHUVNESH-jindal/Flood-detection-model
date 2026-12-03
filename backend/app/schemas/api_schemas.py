@@ -59,6 +59,9 @@ class TokenResponse(BaseModel):
     username: str
     full_name: str
     email: Optional[str] = None
+    district: Optional[str] = None
+    phone_number: Optional[str] = None
+    sms_opt_in: Optional[bool] = None
 
 class UserOut(BaseModel):
     id: int
@@ -67,9 +70,48 @@ class UserOut(BaseModel):
     role: str
     full_name: str
     district: Optional[str] = None
+    phone_number: Optional[str] = None
+    sms_opt_in: bool = True
 
     class Config:
         from_attributes = True
+
+
+class UpdateUserSMSPreferencesRequest(BaseModel):
+    phone_number: Optional[str] = None
+    sms_opt_in: Optional[bool] = None
+
+    @field_validator("phone_number")
+    @classmethod
+    def normalize_phone(cls, value):
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if len(cleaned) < 8 or len(cleaned) > 20:
+            raise ValueError("Phone number must be between 8 and 20 characters")
+        return normalize_phone_number(cleaned)
+
+
+class SMSAlertLogOut(BaseModel):
+    id: int
+    user_id: Optional[int] = None
+    area: str
+    risk_level: str
+    sent_at: datetime
+    status: str
+    detail: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class SMSLogsOut(BaseModel):
+    sms_mode: str
+    sms_enabled: bool
+    min_risk_level: str
+    logs: List[SMSAlertLogOut]
 
 # --- Donation Ledger Schemas ---
 class DonationTransactionBase(BaseModel):

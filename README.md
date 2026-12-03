@@ -171,6 +171,28 @@ npm run dev
 ```
 Frontend application will be live at: **http://127.0.0.1:5173**
 
+### 📱 SMS Alerting Setup (TextBee Android Gateway)
+
+By default, SMS alerting runs in **`console` mode** (`SMS_ENABLED=false`), where SMS messages are logged locally and never sent over a cellular carrier. SMS alerts are dispatched as a FastAPI background task **only when an official triggers an alert (`POST /alerts/trigger`), runs an admin simulation (`POST /admin/alerts/simulate`), or simulates a high-risk reading (`POST /wards/{id}/simulate-reading`)** — not automatically by a background risk polling job (`apscheduler` is listed in `requirements.txt` but is not used for automatic alert dispatch).
+
+To enable live SMS dispatch via the TextBee Android gateway, set the following in `.env` (or `backend/.env`):
+
+```env
+SMS_ENABLED=true
+SMS_PROVIDER=textbee
+TEXTBEE_API_KEY=your_textbee_api_key
+TEXTBEE_DEVICE_ID=your_textbee_device_id
+SMS_MIN_RISK_LEVEL=Warning
+SMS_COOLDOWN_MINUTES=60
+SMS_BATCH_SIZE=50
+```
+
+- **`SMS_ENABLED`**: Set `true` to enable TextBee HTTP delivery (`false` keeps `console` simulation mode).
+- **`TEXTBEE_API_KEY` / `TEXTBEE_DEVICE_ID`**: Credentials from your TextBee dashboard. If either is missing, the backend automatically falls back to `console` mode.
+- **`SMS_MIN_RISK_LEVEL`**: Minimum risk level (`Safe`, `Watch`, `Warning`, `Critical`) required to queue SMS alerts.
+- **`SMS_COOLDOWN_MINUTES`**: Minimum minutes after a **successfully `sent`** SMS before another alert is sent to the same user and district (`failed` and `console` rows do not block retries).
+- **`SMS_BATCH_SIZE`**: Maximum recipient phone numbers per TextBee batch request.
+
 ### Windows: Start Both Services
 After installing the backend and frontend dependencies, run `start.bat` from the repository root. It initializes the database without resetting existing data, starts the API, waits for `/health`, and then starts Vite at **http://127.0.0.1:5173**. In development only, it generates a temporary JWT signing key when `JWT_SECRET_KEY` is not set; the key is not written to disk. Manual backend startup requires `JWT_SECRET_KEY` to be configured in the environment or a local `.env` file.
 

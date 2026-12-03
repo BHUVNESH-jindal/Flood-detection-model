@@ -49,7 +49,7 @@ export default function DisseminationLog({ alerts, isLoading, error, onRetry }) 
             </h2>
           </div>
           <p className="text-xs text-slate-500 mt-0.5 font-medium">
-            Official ledger of emergency alerts transmitted via WhatsApp dispatch
+            Official ledger of emergency alerts logged for WhatsApp and SMS dispatch
           </p>
         </div>
 
@@ -154,7 +154,7 @@ export default function DisseminationLog({ alerts, isLoading, error, onRetry }) 
                     const isExpanded = expandedAlertId === alt.id;
                     const alertChannels = alt.channels && alt.channels.length > 0 
                       ? alt.channels 
-                      : (alt.channel ? [alt.channel.toUpperCase()] : ['WHATSAPP']);
+                      : (alt.channel ? alt.channel.split('+').map((c) => c.trim().toUpperCase()).filter(Boolean) : ['WHATSAPP']);
 
                     return (
                       <React.Fragment key={alt.id}>
@@ -220,11 +220,25 @@ export default function DisseminationLog({ alerts, isLoading, error, onRetry }) 
                                 </p>
 
                                 {alt.deliveryStatus && (
-                                  <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-600">
-                                    <span className="text-slate-900 font-bold">Delivery Status Detail: </span>
-                                    {typeof alt.deliveryStatus === 'object' 
-                                      ? `Opted-in: ${alt.deliveryStatus.total_opted_in}, Sent: ${alt.deliveryStatus.sent_count}, Simulated: ${alt.deliveryStatus.simulated_count}`
-                                      : String(alt.deliveryStatus)}
+                                  <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+                                    <div>
+                                      <span className="text-slate-900 font-bold">Delivery Status Detail: </span>
+                                      {typeof alt.deliveryStatus === 'object' ? (
+                                        <span>
+                                          WhatsApp links prepared: {alt.deliveryStatus.whatsapp_sent ?? alt.deliveryStatus.sent_count ?? 0}
+                                          {' • '}
+                                          SMS scheduled: {alt.deliveryStatus.sms_scheduled ? `${alt.deliveryStatus.sms_recipient_count ?? 0} citizen(s)` : 'No'}
+                                          {alt.deliveryStatus.sms_mode ? ` (mode: ${alt.deliveryStatus.sms_mode})` : ''}
+                                        </span>
+                                      ) : (
+                                        String(alt.deliveryStatus)
+                                      )}
+                                    </div>
+                                    {alt.smsScheduled && alt.smsMode === 'console' && (
+                                      <p className="text-amber-700 font-semibold">
+                                        SMS was simulated/logged in console mode (not delivered).
+                                      </p>
+                                    )}
                                   </div>
                                 )}
                               </div>
