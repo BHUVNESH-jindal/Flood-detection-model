@@ -9,7 +9,7 @@ A hyper-local landslide & flash-flood early warning system backend powering real
 - **Clean Modular Architecture**: Clean separation of concerns into `app/routers/`, `app/services/`, `app/models/`, `app/schemas/`, and `app/ml/`.
 - **SQLite / SQLAlchemy ORM**: Lightweight local storage structured for simple migration to PostgreSQL (configured with WAL mode).
 - **Pydantic v2**: Strict request & response validation and schemas.
-- **XGBoost ML Risk Engine**: Real-time Machine Learning hazard classifier ($F_1 \approx 0.94$, $ROC\text{-}AUC \approx 0.98$).
+- **XGBoost ML Risk Engine**: Calibrated Machine Learning hazard classifier (`MODEL_CARD.md`: Accuracy `0.7125`, Precision `0.7437`, Recall `0.7786`, $F_1 = 0.7607$, $ROC\text{-}AUC = 0.7929$).
 - **JWT Role-Based Access Control (RBAC)**: Password hashing with SHA-256 / PBKDF2, token management, and role authorization (`district_official` vs `viewer`).
 - **Multi-Language Alert Dissemination**: Contextual emergency advisory messages generated in **Hindi (`hi`)**, **English (`en`)**, and **Garhwali (`gar`)**.
 - **SMS Alerting**: Threshold-based TextBee SMS alerts for opted-in registered users, independent of the existing WhatsApp subscriber flow.

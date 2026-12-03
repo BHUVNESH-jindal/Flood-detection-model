@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { getDonationsLedger, processDonationRefund, syncGatewayWebhooks } from '../../api';
+import { getDonationsLedger, processDonationRefund } from '../../api';
 
 export default function AdminDonationsLedger({ onShowToast }) {
- const [activeMainView, setActiveMainView] = useState('table'); // 'table' | 'empty' | 'loading' | 'error'
+ const [activeMainView, setActiveMainView] = useState('table'); // 'table' | 'empty' | 'loading'
  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'paid' | 'pending' | 'failed'
  const [searchQuery, setSearchQuery] = useState('');
- const [isSyncing, setIsSyncing] = useState(false);
  const [isDrawerOpen, setIsDrawerOpen] = useState(true);
  const [selectedIndex, setSelectedIndex] = useState(0);
  const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
@@ -87,21 +86,6 @@ export default function AdminDonationsLedger({ onShowToast }) {
  setTimeout(() => setCopiedId(false), 2000);
  };
 
- const handleSyncGateway = async () => {
- setIsSyncing(true);
- if (onShowToast) onShowToast('Syncing Razorpay ledger webhooks...');
- try {
- await syncGatewayWebhooks();
- } catch (e) {
- console.warn('[Admin Ledger] Gateway sync error:', e.message);
- }
- setTimeout(() => {
- setIsSyncing(false);
- setActiveMainView('table');
- if (onShowToast) onShowToast('Gateway sync complete.');
- }, 1200);
- };
-
  const handleExportCsv = () => {
  let csv = 'Donor,Amount,Status,Order ID,Payment ID,Date,Method,Receipt\n';
  filteredDonations.forEach((r) => {
@@ -111,7 +95,7 @@ export default function AdminDonationsLedger({ onShowToast }) {
  const url = URL.createObjectURL(blob);
  const link = document.createElement('a');
  link.href = url;
- link.setAttribute('download', `Razorpay_Ledger_${new Date().toISOString().slice(0, 10)}.csv`);
+ link.setAttribute('download', `Demo_Donations_Ledger_${new Date().toISOString().slice(0, 10)}.csv`);
  document.body.appendChild(link);
  link.click();
  document.body.removeChild(link);
@@ -158,14 +142,16 @@ export default function AdminDonationsLedger({ onShowToast }) {
  <span className="font-label-code-sm text-label-code-sm uppercase tracking-wider text-outline font-semibold">
  UK-SDMA Emergency Fund Pool
  </span>
- <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-code-sm text-label-code-sm border border-outline-variant/40">
- <span className="w-1.5 h-1.5 rounded-full bg-on-tertiary-container animate-pulse"></span>
- Donation records
+ <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-label-code-sm text-label-code-sm border border-amber-200 font-semibold">
+ Demo Sample Data (Payment Gateway Not Connected)
  </span>
  </div>
  <h1 className="font-headline-xl text-headline-xl text-on-surface tracking-tight font-bold">
- Donations Ledger &amp; Verification
+ Donations Ledger (Demo Data)
  </h1>
+ <p className="text-xs text-on-surface-variant mt-0.5">
+ Seeded sample transactions for demonstration. Predict Flow does not process payments or hold money directly.
+ </p>
  </div>
 
  <div className="flex flex-wrap items-center gap-space-sm">
@@ -207,29 +193,16 @@ export default function AdminDonationsLedger({ onShowToast }) {
  <span className="material-symbols-outlined text-[18px]">hourglass_top</span>
  Skeleton
  </button>
- <button
- type="button"
- onClick={() => setActiveMainView('error')}
- className={`px-3 py-1.5 rounded-lg font-body-sm text-body-sm transition-all flex items-center gap-1.5 cursor-pointer ${
- activeMainView === 'error'
- ? 'bg-surface-container-lowest text-on-surface font-semibold shadow-xs'
- : 'text-on-surface-variant hover:text-on-surface'
- }`}
- >
- <span className="material-symbols-outlined text-[18px]">error</span>
- Gateway Error
- </button>
  </div>
 
  <button
  type="button"
- onClick={handleSyncGateway}
- className="h-10 px-4 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-body-sm text-body-sm font-medium shadow-xs border border-outline-variant/30 transition-colors flex items-center gap-2 cursor-pointer"
+ disabled
+ title="No payment gateway is connected; ledger displays seeded demo data."
+ className="h-10 px-4 rounded-xl bg-surface-container text-outline font-body-sm text-body-sm font-medium border border-outline-variant/30 flex items-center gap-2 opacity-70 cursor-not-allowed"
  >
- <span className={`material-symbols-outlined text-[18px] text-secondary ${isSyncing ? 'animate-spin' : ''}`}>
- sync
- </span>
- <span>Sync Gateway</span>
+ <span className="material-symbols-outlined text-[18px]">link_off</span>
+ <span>Gateway Not Connected</span>
  </button>
 
  <button
@@ -269,7 +242,7 @@ export default function AdminDonationsLedger({ onShowToast }) {
  type="text"
  value={searchQuery}
  onChange={(e) => setSearchQuery(e.target.value)}
- placeholder="Search donor name, email, phone, or Razorpay ID..."
+ placeholder="Search donor name, email, phone, or Payment ID..."
  className="w-full h-11 pl-11 pr-4 bg-surface rounded-xl text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:bg-surface-container-low transition-all border border-outline-variant/30"
  />
  </div>
@@ -533,58 +506,6 @@ export default function AdminDonationsLedger({ onShowToast }) {
  <div className="flex items-center justify-between pt-4">
  <div className="h-4 bg-surface-container-high rounded w-36"></div>
  <div className="h-8 bg-surface-container-high rounded w-44"></div>
- </div>
- </div>
- )}
-
- {/* D. GATEWAY ERROR VIEW */}
- {activeMainView === 'error' && (
- <div className="bg-surface-container-lowest rounded-2xl shadow-xs border border-outline-variant/30 overflow-hidden flex flex-col">
- <div className="p-space-md bg-error-container/60 flex items-start gap-space-md">
- <div className="p-2 rounded-lg bg-surface-container-lowest text-error shadow-xs">
- <span className="material-symbols-outlined text-[24px]">signal_disconnected</span>
- </div>
- <div className="flex-1">
- <div className="flex items-center justify-between">
- <h4 className="font-headline-md text-headline-md text-on-error-container font-semibold">
- Razorpay webhook sync timeout
- </h4>
- <span className="font-label-code-sm text-label-code-sm text-error font-semibold ">
- GATEWAY_TIMEOUT_504
- </span>
- </div>
- <p className="font-body-md text-body-md text-on-error-container/90 mt-1">
- Automated reconciliation socket failed to establish a secure handshake with Razorpay node{' '}
- <span className="font-label-code-sm ">rzp-del-cluster-04</span>. Retrying synchronization in 30s.
- </p>
- <div className="flex items-center gap-space-sm mt-space-md">
- <button
- type="button"
- onClick={handleSyncGateway}
- className="h-9 px-3.5 rounded-lg bg-error text-on-error font-body-sm text-body-sm font-semibold shadow-xs hover:opacity-90 transition-opacity flex items-center gap-2 cursor-pointer"
- >
- <span className="material-symbols-outlined text-[16px]">refresh</span>
- Force Immediate Resync
- </button>
- <button
- type="button"
- onClick={() => setActiveMainView('table')}
- className="h-9 px-3.5 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface transition-colors shadow-xs cursor-pointer"
- >
- View Stored Cache
- </button>
- </div>
- </div>
- </div>
- <div className="p-space-xl flex flex-col items-center justify-center text-center">
- <div className="max-w-md space-y-2">
- <span className="font-label-code-sm text-label-code-sm uppercase tracking-wider text-outline font-semibold">
- Fallback Engine Active
- </span>
- <p className="font-body-md text-body-md text-on-surface-variant">
- Transactions recorded in local SQLite audit ring continue to be preserved. Offline state prevents new instant 80G PDF dispatch until connection restores.
- </p>
- </div>
  </div>
  </div>
  )}

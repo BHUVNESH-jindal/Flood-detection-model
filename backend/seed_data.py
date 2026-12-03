@@ -98,9 +98,9 @@ def ensure_migrations_and_admin(db):
                     user.email = acc["email"]
         db.commit()
 
-    # Ensure donation transactions exist
+    # Ensure demo donation transactions exist
     if db.query(DonationTransaction).count() == 0:
-        print("Seeding initial Razorpay donation ledger transactions...")
+        print("Seeding sample donation ledger transactions (demo data)...")
         sample_transactions = [
             DonationTransaction(
                 payment_id="pay_Ok91Jd902",

@@ -45,16 +45,16 @@ export default function LandingPage({
  color: 'text-blue-600',
  bg: 'bg-blue-50',
  border: 'border-blue-100',
- title: 'Real-Time Flood Forecasting',
- desc: 'Sub-hourly basin hydrology models using C++ runoff cores and Doppler radar rainfall velocity feeds to predict inundation 3–6 hours ahead.',
+ title: 'Software-Only Risk Forecasting',
+ desc: 'Evaluates GPM IMERG, GSMaP, and NOAA GFS precipitation feeds (with simulated fallback) alongside ward slope and soil saturation baselines.',
  },
  {
  icon: <Bell className="w-8 h-8" />,
  color: 'text-orange-600',
  bg: 'bg-orange-50',
  border: 'border-orange-100',
- title: 'Officer WhatsApp Alerting',
- desc: 'Authorized disaster management officers can trigger targeted evacuation advisories to ward contacts via WhatsApp using the Twilio sandbox.',
+ title: 'Officer WhatsApp & SMS Alerting',
+ desc: 'Authorized disaster management officers open pre-formatted WhatsApp (wa.me) deep links and dispatch SMS alerts via TextBee (or console mode) to opted-in citizens.',
  },
  {
  icon: <MapPin className="w-8 h-8" />,
@@ -69,8 +69,8 @@ export default function LandingPage({
  color: 'text-rose-600',
  bg: 'bg-rose-50',
  border: 'border-rose-100',
- title: 'Transparent Relief Ledger',
- desc: 'Razorpay-integrated donation tracking with full public audit trail. Every rupee accounted for from donor to affected household.',
+ title: 'Relief Coordination & Demo Ledger',
+ desc: 'Sample relief ledger (demo data; no payment gateway connected) paired with curated third-party SDRF and PMNRF relief links.',
  },
  {
  icon: <Cpu className="w-8 h-8" />,
@@ -103,9 +103,9 @@ export default function LandingPage({
  {
  icon: <Cloud className="w-6 h-6" />,
  tag: 'METEOROLOGY',
- title: 'Doppler Radar Array',
- sub: 'Precipitation velocity mapping',
- metric: '3–6 hr lead time',
+ title: 'Satellite Rainfall Feeds',
+ sub: 'GPM IMERG, GSMaP & NOAA GFS',
+ metric: 'Simulated fallback',
  color: 'border-l-sky-500',
  iconColor: 'text-sky-500',
  },
@@ -114,7 +114,7 @@ export default function LandingPage({
  tag: 'LOGISTICS',
  title: 'Evacuation Corridors',
  sub: 'Live GPS route assignment',
- metric: '24 shelters mapped',
+ metric: '9 safe zones mapped',
  color: 'border-l-emerald-500',
  iconColor: 'text-emerald-500',
  },
@@ -122,8 +122,8 @@ export default function LandingPage({
  icon: <Siren className="w-6 h-6" />,
  tag: 'EMERGENCY',
  title: 'Crisis Alert Engine',
- sub: 'Officer WhatsApp dispatch',
- metric: 'Twilio WhatsApp',
+ sub: 'WhatsApp wa.me + TextBee SMS',
+ metric: '2 Alert Channels',
  color: 'border-l-orange-500',
  iconColor: 'text-orange-500',
  },
@@ -131,8 +131,8 @@ export default function LandingPage({
  icon: <TrendingUp className="w-6 h-6" />,
  tag: 'ANALYTICS',
  title: 'Relief Fund Tracker',
- sub: 'Transparent donor-to-aid ledger',
- metric: '100% audit trail',
+ sub: 'Demo sample ledger & SDRF links',
+ metric: 'Demo ledger only',
  color: 'border-l-rose-500',
  iconColor: 'text-rose-500',
  },
@@ -140,8 +140,8 @@ export default function LandingPage({
  icon: <Eye className="w-6 h-6" />,
  tag: 'MONITORING',
  title: 'Field Unit Tracking',
- sub: 'NDRF / SDRF real-time positions',
- metric: '11 teams live',
+ sub: 'Verified NGO & relief providers',
+ metric: 'Ward status live',
  color: 'border-l-violet-500',
  iconColor: 'text-violet-500',
  },
@@ -151,8 +151,8 @@ export default function LandingPage({
  { label: 'Pilot Wards', value: '18', unit: 'monitored' },
  { label: 'Catchment Area', value: '14,200', unit: 'km²' },
  { label: 'Forecast Lead Time', value: '3–6', unit: 'hours' },
- { label: 'Alert Channel', value: '1', unit: 'WhatsApp' },
- { label: 'Relief Disbursed', value: '₹2.4Cr', unit: 'tracked' },
+ { label: 'Alert Channels', value: '2', unit: 'WhatsApp + SMS' },
+ { label: 'Relief Ledger', value: 'Demo', unit: 'sample data' },
  { label: 'Uptime', value: '99.9', unit: '%' },
  ];
 
@@ -283,15 +283,15 @@ export default function LandingPage({
  <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-white/60 font-medium">
  <span className="flex items-center gap-2">
  <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
- C++ Runoff Core · Sub-hourly hydrographs
+ XGBoost + Geotechnical FoS · Calibrated risk scoring
  </span>
  <span className="flex items-center gap-2">
  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
- Doppler Radar · Real-time rainfall velocity
+ GPM IMERG / GSMaP / GFS · Rainfall APIs with fallback
  </span>
  <span className="flex items-center gap-2">
  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
- 100% Transparent · Razorpay relief ledger
+ Demo Relief Ledger · Curated SDRF/PMNRF links
  </span>
  </div>
 
@@ -442,10 +442,10 @@ export default function LandingPage({
  </p>
  <div className="space-y-4">
  {[
- { label: 'C++ Hydrological Engine', detail: 'Sub-hourly runoff calculations, basin morphology analysis' },
- { label: 'FastAPI + SQLite WAL Backend', detail: 'Concurrent reads, write-ahead logging, 99.9% uptime' },
+ { label: 'XGBoost & Geotechnical Engine', detail: 'Calibrated landslide & flash-flood probability plus infinite-slope Factor of Safety' },
+ { label: 'FastAPI + SQLite WAL Backend', detail: 'Concurrent reads, write-ahead logging, WebSocket telemetry updates' },
  { label: 'React + Capacitor Frontend', detail: 'PWA + native Android, works offline with local cache' },
- { label: 'WhatsApp Alert Dispatch', detail: 'Officer-initiated ward evacuation advisories via Twilio sandbox' },
+ { label: 'WhatsApp & SMS Alert Dispatch', detail: 'Officer-initiated WhatsApp (wa.me) deep link plus SMS via TextBee Android gateway' },
  ].map((item, i) => (
  <div key={i} className="flex items-start gap-3">
  <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
@@ -461,10 +461,10 @@ export default function LandingPage({
  {/* Right: Architecture diagram as styled cards */}
  <div className="space-y-3">
  {[
- { layer: 'Data Ingestion', items: ['Doppler Radar API', 'Open-Meteo & IMD Feeds', 'Satellite Imagery'], color: 'border-cyan-500', tag: 'INPUT' },
- { layer: 'Processing Core', items: ['C++ Runoff Engine', 'ML Risk Classifier', 'GIS Terrain Analysis'], color: 'border-blue-500', tag: 'COMPUTE' },
+ { layer: 'Data Ingestion', items: ['GPM IMERG (NASA)', 'GSMaP (JAXA)', 'GFS (NOAA) + Fallback'], color: 'border-cyan-500', tag: 'INPUT' },
+ { layer: 'Processing Core', items: ['XGBoost Classifier', 'Geotechnical FoS', 'Haversine Safe Zones'], color: 'border-blue-500', tag: 'COMPUTE' },
  { layer: 'Command Platform', items: ['FastAPI Backend', 'SQLite WAL Store', 'WebSocket Bus'], color: 'border-violet-500', tag: 'PLATFORM' },
- { layer: 'Citizen Delivery', items: ['React Dashboard', 'Android App (Capacitor)', 'WhatsApp Alert Dispatch'], color: 'border-emerald-500', tag: 'DELIVERY' },
+ { layer: 'Citizen Delivery', items: ['React Dashboard', 'Android App (Capacitor)', 'WhatsApp (wa.me) + TextBee SMS'], color: 'border-emerald-500', tag: 'DELIVERY' },
  ].map((block, i) => (
  <div key={i} className={`flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10 border-l-4 ${block.color}`}>
  <span className={`text-[9px] font-bold tracking-widest text-slate-500 w-14 shrink-0 uppercase`}>{block.tag}</span>

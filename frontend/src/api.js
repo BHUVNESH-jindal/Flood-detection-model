@@ -142,7 +142,7 @@ export function normalizeWard(rawWard) {
  slopeDisplacementRate: sm > 80 ? 6.4 : sm > 65 ? 2.8 : 0.4,
  inclinometerStatus: inclinometerDesc,
  lastSync: 'Just now',
- sensorNodeId: `AWS-UTK-${rawWard.id.toString().padStart(2, '0')}`
+ sensorNodeId: `GRID-UTK-${rawWard.id.toString().padStart(2, '0')}`
  },
  evacuationRoutes: [
  { name: `Primary Route: Main Corridor -> ${safeZoneFormatted}`, status: 'OPEN' },
@@ -520,7 +520,7 @@ export async function getDonationLinks(wardId) {
  return await apiFetch(`/relief/donations${query}`);
 }
 
-// --- Razorpay Donations & Operations Ledger APIs ---
+// --- Sample Donations & Operations Ledger APIs (Demo Data, No Payment Gateway Connected) ---
 export async function getDonationsLedger(filters = {}) {
  const params = new URLSearchParams();
  if (filters.status && filters.status !== 'all') params.append('status', filters.status);

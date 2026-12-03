@@ -215,8 +215,8 @@ export default function AdminOperationsDashboard({ onNavigateToDonations, onShow
           <div>
             <div className="flex items-center justify-between pb-space-sm mb-space-sm">
               <div>
-                <h2 className="font-headline-md text-headline-md text-on-surface font-bold">Recent Public Donations</h2>
-                <p className="font-body-sm text-body-sm text-on-surface-variant">Live gateway settlements from getDonationsLedger()</p>
+                <h2 className="font-headline-md text-headline-md text-on-surface font-bold">Recent Relief Ledger Entries (Demo Data)</h2>
+                <p className="font-body-sm text-body-sm text-on-surface-variant">Sample seeded records — no payment gateway connected</p>
               </div>
               <button
                 type="button"
@@ -278,7 +278,7 @@ export default function AdminOperationsDashboard({ onNavigateToDonations, onShow
           </div>
 
           <div className="flex items-center justify-between pt-space-sm mt-space-sm text-label-code-sm font-label-code-sm text-outline border-t border-outline-variant/20">
-            <span>Verified State Disaster Relief Ledger</span>
+            <span>Demo Relief Ledger (Sample Data — Gateway Not Connected)</span>
             <span>Showing {recentTransactions.length} of {stats?.total_transactions_count || recentTransactions.length}</span>
           </div>
         </div>

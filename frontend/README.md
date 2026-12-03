@@ -40,4 +40,4 @@ If your browser console displays `CORS error` when calling `http://localhost:800
 
 ## ⚡ Live Demo Feature
 
-Use the **"⚡ Demo Spike Test"** button in the map control bar or Ward Detail panel to inject a live torrential rainfall simulation into the FastAPI risk engine (`POST /wards/{id}/simulate-reading`). This will immediately re-score risk to `CRITICAL` on the map and dispatch a real WhatsApp notification via Twilio!
+Use the **"⚡ Demo Spike Test"** button in the map control bar or Ward Detail panel to inject a simulated rainfall spike into the FastAPI risk engine (`POST /wards/{id}/simulate-reading`). This will immediately re-score risk to `CRITICAL` on the map and schedule SMS alerts via TextBee (or console mode if unconfigured).

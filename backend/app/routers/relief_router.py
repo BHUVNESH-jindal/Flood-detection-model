@@ -259,7 +259,7 @@ def get_ward_relief_status(
         "donation_links": donation_links
     }
 
-# --- Razorpay Donations & Operations Ledger APIs ---
+# --- Sample Donations & Operations Ledger APIs (Demo Data, No Payment Gateway Connected) ---
 @router.get("/donations/ledger", response_model=List[DonationTransactionOut])
 def get_donations_ledger(
     status: Optional[str] = None,

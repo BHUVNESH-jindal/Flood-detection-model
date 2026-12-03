@@ -121,8 +121,8 @@ export default function AdminSecureLogin({ onLoginSuccess, onReturnToCitizen }) 
                     <span>ALERT CONSOLE</span>
                     <span className="material-symbols-outlined text-[16px] text-secondary-container">campaign</span>
                   </div>
-                  <p className="text-headline-md font-headline-md text-on-primary font-semibold mt-1">Twilio WhatsApp</p>
-                  <p className="text-label-code-sm font-label-code-sm text-surface-variant/70">Verified Dispatch Node</p>
+                  <p className="text-headline-md font-headline-md text-on-primary font-semibold mt-1">WhatsApp + SMS</p>
+                  <p className="text-label-code-sm font-label-code-sm text-surface-variant/70">wa.me + TextBee Gateway</p>
                 </div>
               </div>
 

@@ -111,7 +111,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 6.4, // mm/h
  inclinometerStatus: 'Rapid Creep (Accelerating)',
  lastSync: '12 sec ago',
- sensorNodeId: 'AWS-MND-04',
+ sensorNodeId: 'GRID-MND-04',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Pandoh Bridge North Ramp -> Govt High School Ground (Elevation 1650m)', status: 'OPEN' },
@@ -154,7 +154,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 5.2,
  inclinometerStatus: 'Continuous Subsidence',
  lastSync: '8 sec ago',
- sensorNodeId: 'AWS-CHM-12',
+ sensorNodeId: 'GRID-CHM-12',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Sunil Village Link Road -> Pipalkoti Relief Center', status: 'OPEN' },
@@ -196,7 +196,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 2.8,
  inclinometerStatus: 'Slow Creep Detected',
  lastSync: '18 sec ago',
- sensorNodeId: 'AWS-KLU-07',
+ sensorNodeId: 'GRID-KLU-07',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Jari Footbridge Path -> Jari Community Hall', status: 'OPEN' },
@@ -237,7 +237,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 2.1,
  inclinometerStatus: 'Minor Displacement',
  lastSync: '14 sec ago',
- sensorNodeId: 'AWS-KNG-02',
+ sensorNodeId: 'GRID-KNG-02',
  },
  evacuationRoutes: [
  { name: 'Primary Route: McLeod Ganj Bypass -> Police Ground Relief Camp', status: 'OPEN' },
@@ -277,7 +277,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 1.8,
  inclinometerStatus: 'Stable with Creep',
  lastSync: '22 sec ago',
- sensorNodeId: 'AWS-RDP-09',
+ sensorNodeId: 'GRID-RDP-09',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Kedarnath Highway Ridge -> Guptkashi Stadium', status: 'OPEN' },
@@ -317,7 +317,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 1.2,
  inclinometerStatus: 'Stable',
  lastSync: '5 sec ago',
- sensorNodeId: 'AWS-KLU-15',
+ sensorNodeId: 'GRID-KLU-15',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Akhara Bazaar High Ramp -> Dhalpur Ground Shelter', status: 'OPEN' },
@@ -357,7 +357,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.8,
  inclinometerStatus: 'Stable',
  lastSync: '30 sec ago',
- sensorNodeId: 'AWS-MND-03',
+ sensorNodeId: 'GRID-MND-03',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Bali Chowki PWD Rest House Shelter', status: 'OPEN' },
@@ -395,7 +395,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.4,
  inclinometerStatus: 'Normal Baseline',
  lastSync: '42 sec ago',
- sensorNodeId: 'AWS-KNR-06',
+ sensorNodeId: 'GRID-KNR-06',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Sangla Ridge Helipad Ground', status: 'OPEN' },
@@ -435,7 +435,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.3,
  inclinometerStatus: 'Normal Baseline',
  lastSync: '10 sec ago',
- sensorNodeId: 'AWS-RDP-11',
+ sensorNodeId: 'GRID-RDP-11',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Sangam Bypass -> Sports Stadium Camp', status: 'OPEN' },
@@ -473,7 +473,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.2,
  inclinometerStatus: 'Stable',
  lastSync: '25 sec ago',
- sensorNodeId: 'AWS-KLU-08',
+ sensorNodeId: 'GRID-KLU-08',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Gurudwara Parking Ramp -> High Field Shelter', status: 'OPEN' },
@@ -511,7 +511,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.0,
  inclinometerStatus: 'Stable Baseline',
  lastSync: '15 sec ago',
- sensorNodeId: 'AWS-SML-01',
+ sensorNodeId: 'GRID-SML-01',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Annandale Ground & Ridge Promenade', status: 'OPEN' },
@@ -551,7 +551,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.0,
  inclinometerStatus: 'Stable Baseline',
  lastSync: '48 sec ago',
- sensorNodeId: 'AWS-KNR-05',
+ sensorNodeId: 'GRID-KNR-05',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Reckong Peo PWD Colony Ground', status: 'OPEN' },
@@ -589,7 +589,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.0,
  inclinometerStatus: 'Stable Baseline',
  lastSync: '35 sec ago',
- sensorNodeId: 'AWS-CHM-10',
+ sensorNodeId: 'GRID-CHM-10',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Police Line Gopeshwar Ground', status: 'OPEN' },
@@ -627,7 +627,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.0,
  inclinometerStatus: 'Stable Baseline',
  lastSync: '20 sec ago',
- sensorNodeId: 'AWS-SLN-13',
+ sensorNodeId: 'GRID-SLN-13',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Thodo Ground Relief Complex', status: 'OPEN' },
@@ -665,7 +665,7 @@ export const MOCK_WARDS = [
  slopeDisplacementRate: 0.0,
  inclinometerStatus: 'Stable Baseline',
  lastSync: '60 sec ago',
- sensorNodeId: 'AWS-LSP-14',
+ sensorNodeId: 'GRID-LSP-14',
  },
  evacuationRoutes: [
  { name: 'Primary Route: Kaza Community Center Ground', status: 'OPEN' },

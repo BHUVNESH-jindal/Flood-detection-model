@@ -17,21 +17,22 @@
   │      PRE-DISASTER PHASE       │                                     │     POST-DISASTER RELIEF      │
   │     Prediction & Alerting     │                                     │     Community Support Page    │
   ├───────────────────────────────┤                                     ├───────────────────────────────┤
-  │ • AWS Sensor Telemetry Stream │                                     │ • Activates on Critical Alert │
-  │ • ML & Physics Risk Engine    │ ────────────── Escalation ─────────►│ • Live Request Feed & Filters │
-  │ • Interactive Risk Map        │          (or Official Declared)     │ • Public "Report Need" Form   │
-  │ • Safe Zone GIS Routing       │                                     │ • Public "Register Helper"    │
-  │ • WhatsApp + TextBee SMS      │                                     │ • Phone Privacy & Anti-Spam   │
-  │ • PDF Audit Report Export     │                                     │ • External Donation Links     │
+  │ • GPM IMERG / GSMaP / GFS     │                                     │ • Activates on Critical Alert │
+  │   (with simulated fallback)   │                                     │ • Live Request Feed & Filters │
+  │ • ML & Physics Risk Engine    │ ────────────── Escalation ─────────►│ • Public "Report Need" Form   │
+  │ • Interactive Risk Map        │          (or Official Declared)     │ • Public "Register Helper"    │
+  │ • Safe Zone GIS Routing       │                                     │ • Phone Privacy & Anti-Spam   │
+  │ • WhatsApp + TextBee SMS      │                                     │ • External Donation Links     │
+  │ • PDF Audit Report Export     │                                     │                               │
   └───────────────────────────────┘                                     └───────────────────────────────┘
 ```
 
 The system operates across two clear phases:
 
 1. **Pre-Disaster Phase (Prediction & Alerting Dashboard)**:
-   - Evaluates 72h monsoonal precipitation, 1h torrential rainfall rate, soil pore saturation, and slope displacement angle.
-   - Computes risk levels (`Safe`, `Watch`, `Warning`, `Critical`) using physics thresholds & XGBoost ML model ($F_1 \approx 0.94$, $ROC\text{-}AUC \approx 0.98$).
-   - Queues SMS alerts through TextBee for opted-in registered users when a district reaches the configured risk level; existing WhatsApp subscriber links remain available.
+   - Software-only rainfall ingestion from **GPM IMERG (NASA/JAXA)**, **GSMaP (JAXA)**, and **GFS (NOAA NOMADS)** (with deterministic simulated fallback when credentials/APIs are unavailable), paired with ward soil saturation and slope baselines.
+   - Computes risk levels (`Safe`, `Watch`, `Warning`, `Critical`) using geotechnical Factor-of-Safety thresholds & calibrated XGBoost ML classifier (`backend/MODEL_CARD.md`: Accuracy `0.7125`, Precision `0.7437`, Recall `0.7786`, $F_1 = 0.7607$, $ROC\text{-}AUC = 0.7929$).
+   - Queues SMS alerts through TextBee (or logs to `console` by default) for opted-in registered users when an official triggers an alert or simulation for a district at or above `SMS_MIN_RISK_LEVEL`; officer-initiated `wa.me` WhatsApp deep links remain available.
    - Calculates nearest evacuation safe zones via Haversine GIS distance logic.
    - Offers single-click PDF Monsoonal Risk Audit Report exports per ward.
 
@@ -71,47 +72,62 @@ The system operates across two clear phases:
 ## 📁 Repository Directory Structure
 
 ```
-SIH_2026/
+Flood-detection-model/
+├── run.py                          # Unified startup script
+├── start.bat                       # Windows launcher for backend + frontend
 ├── backend/
 │   ├── app/
-│   │   ├── ml/                 # Machine learning models & saved weight artifacts
-│   │   ├── models/             # SQLAlchemy ORM database models
-│   │   ├── routers/            # FastAPI modular routers (auth, wards, alerts, shelters, relief, telemetry)
-│   │   ├── schemas/            # Pydantic v2 request & response schemas
-│   │   ├── services/           # Business logic services (auth, ML, risk engine, PDF, safe zone GIS, WhatsApp)
-│   │   ├── config.py           # Application settings & environment configuration
-│   │   ├── database.py         # SQLAlchemy engine & session setup
-│   │   ├── main.py             # FastAPI core application instance & WebSocket endpoints
+│   │   ├── ml/                     # Saved XGBoost model artifact (landslide_xgb_model.joblib)
+│   │   ├── models/                 # SQLAlchemy ORM database models (db_models.py)
+│   │   ├── routers/                # FastAPI routers (admin, alerts, auth, relief, shelters, telemetry, wards)
+│   │   ├── schemas/                # Pydantic v2 request & response schemas (api_schemas.py)
+│   │   ├── services/               # Auth, ML/risk engine, rainfall feeds, location risk, PDF, safe zones,
+│   │   │                           # email report, WhatsApp links, SMS provider, SMS alert service, phone utils
+│   │   ├── config.py               # Application settings & environment configuration
+│   │   ├── database.py             # SQLAlchemy engine & session setup
+│   │   ├── main.py                 # FastAPI core application instance & WebSocket endpoints
 │   │   └── __init__.py
-│   ├── .env.example            # Environment variables template
-│   ├── flood_flash.db          # SQLite database storage
-│   ├── main.py                 # Backend entry point forwarder
-│   ├── MODEL_CARD.md           # Machine Learning model card & metrics
-│   ├── README.md               # Backend documentation
-│   ├── requirements.txt        # Python backend dependencies
-│   ├── seed_data.py            # Database seeder (18 wards, safe zones, initial readings, accounts)
-│   └── test_api.py             # Automated API, RBAC, and relief endpoint test suite
+│   ├── .env.example                # Environment variables template
+│   ├── main.py                     # Backend entry point forwarder
+│   ├── MODEL_CARD.md               # Machine Learning model card & evaluation metrics
+│   ├── README.md                   # Backend documentation
+│   ├── requirements.txt            # Python backend dependencies
+│   ├── seed_data.py                # Database seeder (18 wards, safe zones, demo accounts, sample ledger)
+│   ├── train_model.py              # XGBoost + Platt scaling model training script
+│   ├── test_api.py                 # API, RBAC, and relief endpoint test suite
+│   ├── test_email_report.py        # Gmail risk report unit tests
+│   ├── test_security.py            # Google OAuth & production security tests
+│   └── test_sms_alerts.py          # TextBee SMS, cooldown, district matching & opt-out tests
 │
 └── frontend/
-    ├── index.html              # HTML entry point
-    ├── package.json            # Node.js dependencies
-    ├── vite.config.js          # Vite build configuration
+    ├── android/                    # Capacitor Android native project
+    ├── capacitor.config.json       # Capacitor mobile build config
+    ├── index.html                  # HTML entry point
+    ├── package.json                # Node.js dependencies
+    ├── vite.config.js              # Vite build configuration
     └── src/
-        ├── api.js              # Centralized API client & WebSocket listener
-        ├── App.jsx             # Main layout, tab navigation & global modal state
-        ├── index.css           # Global design system & theme variables
+        ├── api.js                  # Centralized API client & WebSocket listener
+        ├── App.jsx                 # Main portal router, auth state & citizen/admin shell
+        ├── index.css               # Global design system & theme variables
+        ├── data/                   # Severity config & Uttarakhand GeoJSON boundaries
+        ├── services/               # Mobile network/offline helper (mobileNativeService.js)
         └── components/
-            ├── Header.jsx                      # App navigation bar with tab selectors & identity modal button
-            ├── LiveAlertsSafetyView.jsx        # Pre-disaster risk overview, alerts banner, map toggle & telemetry
+            ├── Header.jsx                      # Citizen navigation bar & SMS account preferences popover
+            ├── LiveAlertsSafetyView.jsx        # Risk checker, GIS map, advisories & email report controls
+            ├── LocationRiskCheck.jsx           # Address / coordinate hazard evaluation widget
             ├── VerifiedSheltersView.jsx        # Dedicated safe shelters tab with capacity stats & map view
             ├── ReliefCharityView.jsx           # Post-disaster relief portal with request feed & donation links
             ├── EmergencyNumbersView.jsx        # Emergency helplines tab (Dial 1077, NDRF, SDRF, DEOC)
-            ├── IdentityAuthModal.jsx           # Citizen portal login (Official) and registration modal
-            ├── RequestDisasterHelpModal.jsx     # Relief request submission modal (food, medical, rescue, etc.)
+            ├── RequestDisasterHelpModal.jsx    # Relief request submission modal
             ├── MapView.jsx                     # Interactive Leaflet / GIS risk map with safe zone markers
-            ├── TriggerAlertModal.jsx           # Official emergency alert broadcast modal
-            ├── KeyboardShortcutsModal.jsx     # Control room shortcut keys modal
-            └── DisseminationLog.jsx            # Emergency alert dispatch log component
+            ├── TriggerAlertModal.jsx           # Official-only WhatsApp + SMS alert dispatch modal
+            ├── KeyboardShortcutsModal.jsx      # Control room shortcut keys modal
+            ├── DisseminationLog.jsx            # Emergency alert dispatch log component
+            ├── admin/                          # Official-only SDMA console (login, dashboard, alerts,
+            │                                   # relief requests, providers, demo donations ledger)
+            ├── auth/                           # Citizen & official LoginPage.jsx
+            ├── landing/                        # Public LandingPage.jsx
+            └── mobile/                         # MobileBottomNav.jsx & MobileOfflineBanner.jsx
 ```
 
 ---

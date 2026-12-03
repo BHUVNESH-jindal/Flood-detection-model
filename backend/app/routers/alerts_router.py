@@ -245,9 +245,9 @@ def email_risk_report(
 @router.post("/whatsapp-webhook")
 async def whatsapp_webhook(request: Request, db: Session = Depends(get_db)):
     """
-    Twilio WhatsApp Inbound Webhook.
-    Receives incoming WhatsApp messages from citizens, logs inquiries, and returns
-    valid TwiML XML (preventing Twilio Error 12300) with emergency response guidelines.
+    Inbound WhatsApp Webhook handler.
+    Receives incoming WhatsApp inquiry payloads, logs inquiries, and returns
+    XML emergency response guidelines.
     """
     import urllib.parse
     raw_body = (await request.body()).decode("utf-8", errors="ignore")
@@ -270,7 +270,7 @@ async def whatsapp_webhook(request: Request, db: Session = Depends(get_db)):
         reply_text = (
             "🛰️ [PREDICT FLOW LIVE TELEMETRY]\n\n"
             "Himalayan Basin Hydrology Monitoring: ACTIVE\n"
-            "Sensor grid reporting nominal. To view live radar & interactive shelter maps, visit: https://floodflash.gov.in"
+            "Software-only rainfall & terrain risk monitoring active. To view live alerts & interactive shelter maps, visit: https://floodflash.gov.in"
         )
     elif incoming_msg:
         reply_text = (
