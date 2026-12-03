@@ -1,8 +1,8 @@
 from typing import List, Optional
-from datetime import datetime
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from backend.app.database import get_db
+from backend.app.time_utils import utc_now
 from backend.app.models.db_models import Ward, SensorReading, RiskAssessment, HistoricalIncident, Alert
 from backend.app.schemas.api_schemas import WardOut, WardDetailOut, SensorReadingOut, SimulateReadingInput, LocationRiskInput, LocationRiskOut
 from backend.app.services.risk_engine import calculate_risk
@@ -217,7 +217,7 @@ def activate_incident(ward_id: int, payload: IncidentStatusActivate = IncidentSt
         db.add(inc_status)
 
     inc_status.incident_active = True
-    inc_status.incident_started_at = datetime.utcnow()
+    inc_status.incident_started_at = utc_now()
     inc_status.incident_description = payload.description or f"Monsoonal hazard incident declared for {ward.name}."
     inc_status.official_who_activated_id = current_user.id
     db.commit()

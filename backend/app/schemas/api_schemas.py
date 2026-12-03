@@ -73,8 +73,7 @@ class UserOut(BaseModel):
     phone_number: Optional[str] = None
     sms_opt_in: bool = True
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class UpdateUserSMSPreferencesRequest(BaseModel):
@@ -103,8 +102,7 @@ class SMSAlertLogOut(BaseModel):
     status: str
     detail: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SMSLogsOut(BaseModel):
@@ -136,8 +134,7 @@ class DonationTransactionOut(DonationTransactionBase):
     cancellation_reason: Optional[str] = None
     notes: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class RefundRequest(BaseModel):
     reason: str = "Duplicate contribution by donor"
@@ -172,8 +169,7 @@ class SafeZoneOut(SafeZoneBase):
     direction: Optional[str] = None
     formatted_string: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Sensor Reading ---
 class SensorReadingBase(BaseModel):
@@ -191,8 +187,7 @@ class SensorReadingOut(SensorReadingBase):
     ward_id: int
     timestamp: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Risk Assessment ---
 class RiskAssessmentBase(BaseModel):
@@ -208,8 +203,7 @@ class RiskAssessmentOut(BaseModel):
     risk_score: float
     contributing_factors: List[str]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Historical Incident ---
 class HistoricalIncidentBase(BaseModel):
@@ -223,8 +217,7 @@ class HistoricalIncidentOut(HistoricalIncidentBase):
     id: int
     ward_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Subscriber ---
 class SubscriberBase(BaseModel):
@@ -238,8 +231,7 @@ class SubscriberOut(SubscriberBase):
     id: int
     ward_id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Ward ---
 class WardBase(BaseModel):
@@ -260,8 +252,7 @@ class WardOut(WardBase):
     current_risk_score: Optional[float] = 0.0
     nearest_safe_zone: Optional[dict] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class WardDetailOut(WardOut):
     latest_reading: Optional[SensorReadingOut] = None
@@ -270,8 +261,7 @@ class WardDetailOut(WardOut):
     subscribers: List[SubscriberOut] = []
     nearest_safe_zone: Optional[dict] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Alert ---
 class AlertTriggerRequest(BaseModel):
@@ -292,8 +282,7 @@ class AlertOut(BaseModel):
     delivery_status: Union[str, dict]
     triggered_by: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # --- Simulation Input ---
 class SimulateReadingInput(BaseModel):
@@ -314,8 +303,7 @@ class IncidentStatusOut(BaseModel):
     incident_description: Optional[str] = None
     official_who_activated: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ReliefRequestCreate(BaseModel):
     ward_id: int
@@ -349,8 +337,7 @@ class ReliefRequestOut(BaseModel):
     fulfilled_at: Optional[datetime] = None
     is_hidden: bool = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ReliefProviderCreate(BaseModel):
     name: str
@@ -371,8 +358,7 @@ class ReliefProviderOut(BaseModel):
     created_at: datetime
     is_hidden: bool = False
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DonationLinkOut(BaseModel):
     id: int
@@ -382,8 +368,7 @@ class DonationLinkOut(BaseModel):
     donation_url: str
     description: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class WardReliefStatusOut(BaseModel):
     ward_id: int

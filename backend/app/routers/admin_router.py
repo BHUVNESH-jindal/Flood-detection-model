@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -7,6 +5,7 @@ from sqlalchemy.orm import Session
 from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.models.db_models import SMSAlertLog, User, Ward
+from backend.app.time_utils import utc_now
 from backend.app.schemas.api_schemas import (
     AlertSimulationRequest,
     SMSLogsOut,
@@ -28,7 +27,7 @@ def send_test_sms(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_official_role),
 ):
-    message = f"Flood-Flash SMS test {datetime.utcnow():%d %b %H:%MZ}. No alert is active."
+    message = f"Flood-Flash SMS test {utc_now():%d %b %H:%MZ}. No alert is active."
     provider = get_sms_provider()
     sms_mode = get_sms_mode(provider)
     result = provider.send([payload.phone_number], message)

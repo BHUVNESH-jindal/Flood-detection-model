@@ -1,10 +1,11 @@
 from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text
 from sqlalchemy.orm import relationship
-from datetime import datetime
 try:
     from backend.app.database import Base
+    from backend.app.time_utils import utc_now
 except ImportError:
     from app.database import Base
+    from app.time_utils import utc_now
 
 class User(Base):
     __tablename__ = "users"
@@ -60,7 +61,7 @@ class SensorReading(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     ward_id = Column(Integer, ForeignKey("wards.id"), nullable=False, index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=utc_now, index=True)
     rainfall_1h_mm = Column(Float, nullable=False, default=0.0)
     rainfall_24h_mm = Column(Float, nullable=False, default=0.0)
     rainfall_72h_mm = Column(Float, nullable=False, default=0.0)
@@ -74,7 +75,7 @@ class RiskAssessment(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     ward_id = Column(Integer, ForeignKey("wards.id"), nullable=False, index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=utc_now, index=True)
     risk_level = Column(String, nullable=False)  # Safe, Watch, Warning, Critical
     risk_score = Column(Float, nullable=False)   # 0.0 - 100.0
     contributing_factors = Column(Text, nullable=False)
@@ -99,7 +100,7 @@ class Alert(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     ward_id = Column(Integer, ForeignKey("wards.id"), nullable=False, index=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    timestamp = Column(DateTime, default=utc_now, index=True)
     risk_level = Column(String, nullable=False)
     channel = Column(String, nullable=False, default="whatsapp")
     message_text = Column(Text, nullable=False)
@@ -116,7 +117,7 @@ class SMSAlertLog(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     area = Column(String, nullable=False, index=True)
     risk_level = Column(String, nullable=False)
-    sent_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    sent_at = Column(DateTime, nullable=False, default=utc_now, index=True)
     status = Column(String, nullable=False)
     detail = Column(Text, nullable=True)
 
@@ -156,7 +157,7 @@ class ReliefProvider(Base):
     what_they_can_offer = Column(Text, nullable=False)
     ward_ids_covered = Column(String, nullable=False)
     verified = Column(Boolean, nullable=False, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
     is_hidden = Column(Boolean, nullable=False, default=False)
 
     fulfilled_requests = relationship("ReliefRequest", back_populates="fulfilled_by")
@@ -173,7 +174,7 @@ class ReliefRequest(Base):
     people_affected_count = Column(Integer, nullable=False, default=1)
     urgency = Column(String, nullable=False, default="medium")
     status = Column(String, nullable=False, default="open")
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=utc_now, index=True)
     fulfilled_by_id = Column(Integer, ForeignKey("relief_providers.id"), nullable=True)
     fulfilled_at = Column(DateTime, nullable=True)
     is_hidden = Column(Boolean, nullable=False, default=False)
@@ -208,7 +209,7 @@ class DonationTransaction(Base):
     status = Column(String, nullable=False, default="Paid")  # Paid, Pending, Failed, Refunded
     payment_method = Column(String, nullable=False, default="UPI Autopay")
     receipt_number = Column(String, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    created_at = Column(DateTime, default=utc_now, index=True)
     cancellation_reason = Column(String, nullable=True)
     notes = Column(Text, nullable=True)
 

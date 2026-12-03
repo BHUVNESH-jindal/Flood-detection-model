@@ -172,15 +172,10 @@ def train_and_calibrate():
         "metrics": metrics_summary
     }
 
-    output_paths = [
-        os.path.join(os.path.dirname(__file__), "app", "ml", "landslide_xgb_model.joblib"),
-        os.path.join(os.path.dirname(__file__), "models", "landslide_xgb_model.joblib")
-    ]
-
-    for p in output_paths:
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        joblib.dump(artifact, p)
-        logger.info(f"Successfully saved calibrated model artifact to {p}")
+    output_path = os.path.join(os.path.dirname(__file__), "app", "ml", "landslide_xgb_model.joblib")
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    joblib.dump(artifact, output_path)
+    logger.info(f"Successfully saved calibrated model artifact to {output_path}")
 
 if __name__ == "__main__":
     train_and_calibrate()

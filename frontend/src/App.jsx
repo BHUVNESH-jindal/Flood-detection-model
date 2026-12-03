@@ -1,19 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import Header from './components/Header';
-import LiveAlertsSafetyView from './components/LiveAlertsSafetyView';
-import VerifiedSheltersView from './components/VerifiedSheltersView';
-import ReliefCharityView from './components/ReliefCharityView';
-import EmergencyNumbersView from './components/EmergencyNumbersView';
 import RequestDisasterHelpModal from './components/RequestDisasterHelpModal';
-import AdminSecureLogin from './components/admin/AdminSecureLogin';
-import AdminConsoleLayout from './components/admin/AdminConsoleLayout';
-import LandingPage from './components/landing/LandingPage';
-import LoginPage from './components/auth/LoginPage';
 import MobileBottomNav from './components/mobile/MobileBottomNav';
 import MobileOfflineBanner from './components/mobile/MobileOfflineBanner';
 import { setAuthToken } from './api';
 import { subscribeNetworkStatus } from './services/mobileNativeService';
 import { CheckCircle2, X } from 'lucide-react';
+
+const LiveAlertsSafetyView = lazy(() => import('./components/LiveAlertsSafetyView'));
+const VerifiedSheltersView = lazy(() => import('./components/VerifiedSheltersView'));
+const ReliefCharityView = lazy(() => import('./components/ReliefCharityView'));
+const EmergencyNumbersView = lazy(() => import('./components/EmergencyNumbersView'));
+const AdminSecureLogin = lazy(() => import('./components/admin/AdminSecureLogin'));
+const AdminConsoleLayout = lazy(() => import('./components/admin/AdminConsoleLayout'));
+const LandingPage = lazy(() => import('./components/landing/LandingPage'));
+const LoginPage = lazy(() => import('./components/auth/LoginPage'));
+
+function PortalLoadingFallback() {
+ return (
+ <div className="min-h-[40vh] flex items-center justify-center p-8 text-xs font-semibold text-slate-500">
+ Loading view...
+ </div>
+ );
+}
 
 export default function App() {
  const [activeTab, setActiveTab] = useState('alerts'); // 'alerts' | 'shelters' | 'charity' | 'emergency'
@@ -205,6 +214,7 @@ export default function App() {
  </button>
  </div>
  )}
+ <Suspense fallback={<PortalLoadingFallback />}>
  <LandingPage
  onEnterCitizen={handleEnterCitizen}
  onEnterAdmin={handleEnterAdmin}
@@ -212,6 +222,7 @@ export default function App() {
  currentUser={currentUser}
  currentOfficer={currentOfficer}
  />
+ </Suspense>
  </div>
  );
  }
@@ -229,12 +240,14 @@ export default function App() {
  </button>
  </div>
  )}
+ <Suspense fallback={<PortalLoadingFallback />}>
  <LoginPage
  onLoginSuccess={handleLoginSuccessFromPage}
  onAdminLoginSuccess={handleAdminLoginSuccess}
  onReturnToHome={handleOpenLanding}
  onReturnToCitizen={handleEnterCitizen}
  />
+ </Suspense>
  </div>
  );
  }
@@ -243,10 +256,12 @@ export default function App() {
  if (portalMode === 'admin_login') {
  return (
  <div key="portal-admin-login" className="page-transition-enter min-h-screen">
+ <Suspense fallback={<PortalLoadingFallback />}>
  <AdminSecureLogin
  onLoginSuccess={handleAdminLoginSuccess}
  onReturnToCitizen={handleOpenLanding}
  />
+ </Suspense>
  </div>
  );
  }
@@ -255,11 +270,13 @@ export default function App() {
  if (portalMode === 'admin_console') {
  return (
  <div key="portal-admin-console" className="page-transition-enter min-h-screen">
+ <Suspense fallback={<PortalLoadingFallback />}>
  <AdminConsoleLayout
  currentOfficer={currentOfficer}
  onLogout={handleAdminLogout}
  onReturnToCitizen={handleOpenLanding}
  />
+ </Suspense>
  </div>
  );
  }
@@ -298,6 +315,7 @@ export default function App() {
  {/* Dynamic Citizen Tab Body with smooth tab transitions */}
  <main className="flex-1 pb-20 lg:pb-12">
  <div key={activeTab} className="tab-transition-enter">
+ <Suspense fallback={<PortalLoadingFallback />}>
  {activeTab === 'alerts' && (
  <LiveAlertsSafetyView
  onNavigateTab={setActiveTab}
@@ -319,6 +337,7 @@ export default function App() {
  {activeTab === 'emergency' && (
  <EmergencyNumbersView />
  )}
+ </Suspense>
  </div>
  </main>
 

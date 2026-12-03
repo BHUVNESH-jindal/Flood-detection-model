@@ -1,7 +1,7 @@
 import logging
 import urllib.parse
-from datetime import datetime
 from typing import Dict, Any, List, Optional
+from backend.app.time_utils import utc_now
 
 logger = logging.getLogger("whatsapp_service")
 logger.setLevel(logging.INFO)
@@ -28,7 +28,7 @@ def build_multilingual_alert_message(
     language: str = "en",
     custom_details: Optional[str] = None
 ) -> str:
-    timestamp_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+    timestamp_str = utc_now().strftime("%Y-%m-%d %H:%M UTC")
     risk_upper = risk_level.upper()
 
     if language == "hi":
@@ -95,5 +95,5 @@ def send_whatsapp_alert(
         "whatsapp_url": direct_link or broadcast_link,
         "broadcast_url": broadcast_link,
         "message_text": message_text,
-        "timestamp": datetime.utcnow().isoformat()
+        "timestamp": utc_now().isoformat()
     }

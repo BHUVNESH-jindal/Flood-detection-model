@@ -75,7 +75,7 @@ export default function LiveAlertsSafetyView({ onNavigateTab, currentUser }) {
       : 'SuccessFully Sent'
      : response.message
    });
-  } catch (error) {
+  } catch {
    setEmailStatus({ kind: 'error', message: 'Email reporting is not available on this server. Contact your administrator.' });
   } finally {
    setEmailLoading(false);

@@ -3,6 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from backend.app.database import get_db
+from backend.app.time_utils import utc_now
 from backend.app.models.db_models import (
     ReliefRequest, ReliefProvider, DonationLink, IncidentStatus, Ward, DonationTransaction
 )
@@ -99,7 +100,7 @@ def update_relief_request(
     if payload.status is not None:
         req.status = payload.status
         if payload.status == "fulfilled":
-            req.fulfilled_at = datetime.utcnow()
+            req.fulfilled_at = utc_now()
         else:
             req.fulfilled_at = None
     if payload.fulfilled_by_id is not None:
@@ -310,7 +311,7 @@ def sync_gateway_webhooks(
         "status": "success",
         "message": f"Webhook ledger synchronized ({total_count} records verified).",
         "synced_records_count": total_count,
-        "timestamp": datetime.utcnow().isoformat()
+        "timestamp": utc_now().isoformat()
     }
 
 @router.get("/donations/stats", response_model=DonationsLedgerStatsOut)
@@ -340,7 +341,7 @@ def get_donations_stats(db: Session = Depends(get_db)):
         )
 
     total_raised = sum(t.amount for t in txs if t.status == "Paid")
-    today = datetime.utcnow().date()
+    today = utc_now().date()
     raised_today = sum(t.amount for t in txs if t.status == "Paid" and t.created_at.date() == today)
     paid_count = len([t for t in txs if t.status == "Paid"])
     failed_txs = [t for t in txs if t.status == "Failed"]

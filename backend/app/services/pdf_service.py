@@ -1,6 +1,6 @@
 import io
-from datetime import datetime
 from typing import Any, List, Optional
+from backend.app.time_utils import utc_now
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
@@ -69,7 +69,7 @@ def generate_ward_pdf_report(
     elements = []
 
     elements.append(Paragraph("SDMA / DDMA HILL-EWS OPERATIONAL HAZARD REPORT", title_style))
-    elements.append(Paragraph(f"Official Monsoonal Risk Audit & Telemetry Ledger • Generated: {datetime.utcnow().strftime('%d %b %Y, %H:%M UTC')}", subtitle_style))
+    elements.append(Paragraph(f"Official Monsoonal Risk Audit & Telemetry Ledger • Generated: {utc_now().strftime('%d %b %Y, %H:%M UTC')}", subtitle_style))
     elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#0284c7'), spaceBefore=8, spaceAfter=12))
 
     risk_lvl = (latest_risk.risk_level if latest_risk else "Safe").upper()

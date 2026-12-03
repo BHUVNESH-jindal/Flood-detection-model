@@ -8,6 +8,7 @@ from backend.app.config import settings
 from backend.app.database import SessionLocal
 from backend.app.models.db_models import SMSAlertLog, User
 from backend.app.services.sms_provider import SMSProvider, get_sms_mode, get_sms_provider
+from backend.app.time_utils import utc_now
 
 logger = logging.getLogger("sms_alert_service")
 
@@ -23,7 +24,7 @@ def risk_meets_threshold(risk_level: str, threshold: str | None = None) -> bool:
 
 
 def build_sms_alert_message(area: str, risk_level: str, now: datetime | None = None) -> str:
-    issued_at = (now or datetime.utcnow()).strftime("%d %b %H:%MZ")
+    issued_at = (now or utc_now()).strftime("%d %b %H:%MZ")
     return (
         f"{area[:40]} {risk_level.upper()} flood/landslide risk {issued_at}. "
         "Move to higher ground; avoid floodwater. Call 112."
@@ -57,7 +58,7 @@ def dispatch_area_sms_alert(
     if not candidates:
         return {"status": "no_recipients", "attempted": 0, "sent": 0, "failed": 0}
 
-    current_time = now or datetime.utcnow()
+    current_time = now or utc_now()
     candidate_ids = [user.id for user in candidates]
     recently_alerted = set()
     if settings.SMS_COOLDOWN_MINUTES:

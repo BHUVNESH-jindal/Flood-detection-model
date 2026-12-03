@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import AdminOperationsDashboard from './AdminOperationsDashboard';
-import AdminDonationsLedger from './AdminDonationsLedger';
-import AdminReliefRequestsView from './AdminReliefRequestsView';
-import AdminProvidersView from './AdminProvidersView';
-import AdminAlertsView from './AdminAlertsView';
+import React, { Suspense, lazy, useState } from 'react';
+
+const AdminOperationsDashboard = lazy(() => import('./AdminOperationsDashboard'));
+const AdminDonationsLedger = lazy(() => import('./AdminDonationsLedger'));
+const AdminReliefRequestsView = lazy(() => import('./AdminReliefRequestsView'));
+const AdminProvidersView = lazy(() => import('./AdminProvidersView'));
+const AdminAlertsView = lazy(() => import('./AdminAlertsView'));
 
 export default function AdminConsoleLayout({
   currentOfficer,
@@ -148,30 +149,30 @@ export default function AdminConsoleLayout({
       <div className={`transition-all duration-200 max-sm:pl-16 ${isSidebarCollapsed ? 'pl-20' : 'pl-64'}`}>
         <main className="w-full min-h-screen pt-20 pb-space-xl px-margin bg-surface">
           <div key={activeTab} className="tab-transition-enter">
-            
-            {activeTab === 'dashboard' && (
-              <AdminOperationsDashboard
-                onNavigateToDonations={() => setActiveTab('donations')}
-                onShowToast={showToast}
-              />
-            )}
+            <Suspense fallback={<div className="p-8 text-center text-xs text-outline">Loading admin module...</div>}>
+              {activeTab === 'dashboard' && (
+                <AdminOperationsDashboard
+                  onNavigateToDonations={() => setActiveTab('donations')}
+                  onShowToast={showToast}
+                />
+              )}
 
-            {activeTab === 'alerts' && (
-              <AdminAlertsView onShowToast={showToast} />
-            )}
+              {activeTab === 'alerts' && (
+                <AdminAlertsView onShowToast={showToast} />
+              )}
 
-            {activeTab === 'relief-requests' && (
-              <AdminReliefRequestsView onShowToast={showToast} />
-            )}
+              {activeTab === 'relief-requests' && (
+                <AdminReliefRequestsView onShowToast={showToast} />
+              )}
 
-            {activeTab === 'providers' && (
-              <AdminProvidersView onShowToast={showToast} />
-            )}
+              {activeTab === 'providers' && (
+                <AdminProvidersView onShowToast={showToast} />
+              )}
 
-            {activeTab === 'donations' && (
-              <AdminDonationsLedger onShowToast={showToast} />
-            )}
-
+              {activeTab === 'donations' && (
+                <AdminDonationsLedger onShowToast={showToast} />
+              )}
+            </Suspense>
           </div>
         </main>
       </div>

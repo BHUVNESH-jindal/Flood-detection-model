@@ -12,35 +12,41 @@ export default function RequestDisasterHelpModal({ isOpen, type, onClose, onSubm
  const [submitted, setSubmitted] = useState(false);
  const [wards, setWards] = useState([]);
  const [wardId, setWardId] = useState('');
- const [wardsLoading, setWardsLoading] = useState(false);
+ const [wardsLoaded, setWardsLoaded] = useState(false);
  const [submitting, setSubmitting] = useState(false);
  const [error, setError] = useState(null);
  const [requestId, setRequestId] = useState(null);
 
+ const wardsLoading = isOpen && !wardsLoaded && !error;
+
  useEffect(() => {
- if (!isOpen) return undefined;
+ if (!isOpen || wardsLoaded) return undefined;
  let active = true;
- setWardsLoading(true);
- setError(null);
- setSubmitted(false);
  getWards()
   .then((data) => {
    if (!active) return;
    setWards(data);
    setWardId((current) => current || String(data[0]?.rawId || ''));
+   setError(null);
   })
   .catch((loadError) => {
    if (active) setError(loadError.message || 'Unable to load wards.');
   })
   .finally(() => {
-   if (active) setWardsLoading(false);
+   if (active) setWardsLoaded(true);
   });
  return () => {
   active = false;
  };
- }, [isOpen]);
+ }, [isOpen, wardsLoaded]);
 
  if (!isOpen) return null;
+
+ const handleClose = () => {
+ setSubmitted(false);
+ setError(null);
+ onClose();
+ };
 
  const handleSubmit = async (e) => {
  e.preventDefault();
@@ -88,7 +94,7 @@ export default function RequestDisasterHelpModal({ isOpen, type, onClose, onSubm
  </p>
  </div>
  </div>
- <button onClick={onClose} className="text-slate-400 hover:text-slate-700 p-1">
+ <button onClick={handleClose} className="text-slate-400 hover:text-slate-700 p-1">
  <X className="w-5 h-5" />
  </button>
  </div>
@@ -98,7 +104,7 @@ export default function RequestDisasterHelpModal({ isOpen, type, onClose, onSubm
  <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
  <h4 className="text-base font-bold text-slate-900">Request submitted</h4>
  <p className="text-xs text-slate-600">Your request was recorded by the relief service. Reference: {requestId}</p>
- <button type="button" onClick={onClose} className="mt-3 px-4 py-2 bg-slate-950 text-white rounded-lg font-bold">Done</button>
+ <button type="button" onClick={handleClose} className="mt-3 px-4 py-2 bg-slate-950 text-white rounded-lg font-bold">Done</button>
  </div>
  ) : (
  <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">

@@ -6,6 +6,7 @@ import urllib.parse
 from datetime import datetime
 from typing import Dict, Any, Optional, List, Tuple
 from backend.app.config import settings
+from backend.app.time_utils import utc_now
 
 logger = logging.getLogger("rainfall_data_service")
 logger.setLevel(logging.INFO)
@@ -181,7 +182,7 @@ def get_real_rainfall_data(
         LAST_RAINFALL_FETCH_STATUS = {
             "status": "success",
             "is_real_data": True,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utc_now().isoformat(),
             "sources_used": sources_used,
             "coordinates": {"lat": lat, "lon": lon}
         }
@@ -198,7 +199,7 @@ def get_real_rainfall_data(
         LAST_RAINFALL_FETCH_STATUS = {
             "status": "simulated_fallback",
             "is_real_data": False,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utc_now().isoformat(),
             "sources_used": ["Simulated / Seeded Ward Telemetry"],
             "coordinates": {"lat": lat, "lon": lon}
         }

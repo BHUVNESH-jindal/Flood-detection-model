@@ -5,7 +5,8 @@ safe zones, default RBAC users, sensor readings, risk assessments, historical in
 and multi-lingual subscribers with WhatsApp / SMS opt-in preferences.
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
+from backend.app.time_utils import utc_now
 import os
 import random
 import sys
@@ -114,7 +115,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="UPI Autopay",
                 receipt_number="#UK-80G-99214",
-                created_at=datetime.utcnow() - timedelta(minutes=42)
+                created_at=utc_now() - timedelta(minutes=42)
             ),
             DonationTransaction(
                 payment_id="pay_Ok90H711",
@@ -128,7 +129,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="NetBanking (NEFT)",
                 receipt_number="#UK-80G-99213",
-                created_at=datetime.utcnow() - timedelta(hours=1, minutes=15)
+                created_at=utc_now() - timedelta(hours=1, minutes=15)
             ),
             DonationTransaction(
                 payment_id="pay_Ok89B552",
@@ -142,7 +143,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="UPI QR Intent",
                 receipt_number="#UK-80G-99212",
-                created_at=datetime.utcnow() - timedelta(hours=2, minutes=30)
+                created_at=utc_now() - timedelta(hours=2, minutes=30)
             ),
             DonationTransaction(
                 payment_id="pay_Ok88X190",
@@ -156,7 +157,7 @@ def ensure_migrations_and_admin(db):
                 status="Failed",
                 payment_method="Debit Card",
                 receipt_number="INELIGIBLE (Failed)",
-                created_at=datetime.utcnow() - timedelta(hours=3, minutes=45)
+                created_at=utc_now() - timedelta(hours=3, minutes=45)
             ),
             DonationTransaction(
                 payment_id="pay_Ok87M441",
@@ -170,7 +171,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="Credit Card (Amex)",
                 receipt_number="#UK-80G-99210",
-                created_at=datetime.utcnow() - timedelta(hours=5, minutes=10)
+                created_at=utc_now() - timedelta(hours=5, minutes=10)
             ),
             DonationTransaction(
                 payment_id="pay_Ok86P221",
@@ -185,7 +186,7 @@ def ensure_migrations_and_admin(db):
                 payment_method="UPI App (GPay)",
                 receipt_number="REVOKED (#UK-80G-99209)",
                 cancellation_reason="Duplicate contribution by donor",
-                created_at=datetime.utcnow() - timedelta(hours=18)
+                created_at=utc_now() - timedelta(hours=18)
             ),
             DonationTransaction(
                 payment_id="pay_N83aKd991j",
@@ -199,7 +200,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="UPI / GPay",
                 receipt_number="#UK-80G-99208",
-                created_at=datetime.utcnow() - timedelta(minutes=2)
+                created_at=utc_now() - timedelta(minutes=2)
             ),
             DonationTransaction(
                 payment_id="pay_N83aKx882a",
@@ -213,7 +214,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="NetBanking HDFC",
                 receipt_number="#UK-80G-99207",
-                created_at=datetime.utcnow() - timedelta(minutes=7)
+                created_at=utc_now() - timedelta(minutes=7)
             ),
             DonationTransaction(
                 payment_id="pay_N83aLp330w",
@@ -227,7 +228,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="RuPay Corporate",
                 receipt_number="#UK-80G-99206",
-                created_at=datetime.utcnow() - timedelta(minutes=14)
+                created_at=utc_now() - timedelta(minutes=14)
             ),
             DonationTransaction(
                 payment_id="pay_N83aMq115k",
@@ -241,7 +242,7 @@ def ensure_migrations_and_admin(db):
                 status="Paid",
                 payment_method="UPI / BHIM",
                 receipt_number="#UK-80G-99205",
-                created_at=datetime.utcnow() - timedelta(minutes=19)
+                created_at=utc_now() - timedelta(minutes=19)
             )
         ]
         for tx in sample_transactions:
@@ -572,7 +573,7 @@ def seed_database(reset: bool = False):
 
 
             # 1. Historical Sensor Readings (Last 72 hours time series)
-            now = datetime.utcnow()
+            now = utc_now()
             base_r72 = wdata["init_r72"]
             base_sm = wdata["init_sm"]
             base_r1 = wdata["init_r1"]
@@ -660,7 +661,7 @@ def seed_database(reset: bool = False):
             what_they_can_offer="Emergency medical first-aid kits, water purification tablets, high-altitude tents, and dry ration kits.",
             ward_ids_covered="1,6,7,8",
             verified=True,
-            created_at=datetime.utcnow() - timedelta(days=2)
+            created_at=utc_now() - timedelta(days=2)
         )
         provider2 = ReliefProvider(
             name="Uttarakhand Mountain Rescue & Logistics Fleet",
@@ -669,7 +670,7 @@ def seed_database(reset: bool = False):
             what_they_can_offer="4x4 Mahindra Boleros for emergency transit, rope evacuation gear, and heavy debris winch equipment.",
             ward_ids_covered="*",
             verified=True,
-            created_at=datetime.utcnow() - timedelta(days=5)
+            created_at=utc_now() - timedelta(days=5)
         )
         provider3 = ReliefProvider(
             name="Garhwal Yuva Relief Samiti",
@@ -678,7 +679,7 @@ def seed_database(reset: bool = False):
             what_they_can_offer="Volunteer workforce for clearing mudslides, distributing cooked meals, and setting up solar lamps.",
             ward_ids_covered="1,6",
             verified=False,
-            created_at=datetime.utcnow() - timedelta(hours=18)
+            created_at=utc_now() - timedelta(hours=18)
         )
         db.add(provider1)
         db.add(provider2)
@@ -690,21 +691,21 @@ def seed_database(reset: bool = False):
         inc1 = IncidentStatus(
             ward_id=1,
             incident_active=True,
-            incident_started_at=datetime.utcnow() - timedelta(hours=8),
+            incident_started_at=utc_now() - timedelta(hours=8),
             incident_description="Severe monsoonal cloudburst & rapid slope collapse along Mandakini valley catchment. Evacuation in progress.",
             official_who_activated_id=official_user.id if official_user else None
         )
         inc6 = IncidentStatus(
             ward_id=6,
             incident_active=True,
-            incident_started_at=datetime.utcnow() - timedelta(hours=4),
+            incident_started_at=utc_now() - timedelta(hours=4),
             incident_description="Debris flow & riverbed overflow blocking NH-107 transit corridor. Relief camp operational at Mandakini Helipad Ground.",
             official_who_activated_id=official_user.id if official_user else None
         )
         inc7 = IncidentStatus(
             ward_id=7,
             incident_active=True,
-            incident_started_at=datetime.utcnow() - timedelta(hours=14),
+            incident_started_at=utc_now() - timedelta(hours=14),
             incident_description="Substantial land subsidence & structural wall fractures requiring immediate evacuation to Army Helipad shelter.",
             official_who_activated_id=official_user.id if official_user else None
         )
@@ -723,7 +724,7 @@ def seed_database(reset: bool = False):
                 people_affected_count=45,
                 urgency="critical",
                 status="open",
-                created_at=datetime.utcnow() - timedelta(hours=6)
+                created_at=utc_now() - timedelta(hours=6)
             ),
             ReliefRequest(
                 ward_id=1,
@@ -735,7 +736,7 @@ def seed_database(reset: bool = False):
                 urgency="critical",
                 status="in_progress",
                 fulfilled_by_id=provider1.id,
-                created_at=datetime.utcnow() - timedelta(hours=5)
+                created_at=utc_now() - timedelta(hours=5)
             ),
             ReliefRequest(
                 ward_id=1,
@@ -746,7 +747,7 @@ def seed_database(reset: bool = False):
                 people_affected_count=30,
                 urgency="high",
                 status="open",
-                created_at=datetime.utcnow() - timedelta(hours=3)
+                created_at=utc_now() - timedelta(hours=3)
             ),
             ReliefRequest(
                 ward_id=6,
@@ -757,7 +758,7 @@ def seed_database(reset: bool = False):
                 people_affected_count=80,
                 urgency="high",
                 status="open",
-                created_at=datetime.utcnow() - timedelta(hours=2)
+                created_at=utc_now() - timedelta(hours=2)
             ),
             ReliefRequest(
                 ward_id=6,
@@ -769,8 +770,8 @@ def seed_database(reset: bool = False):
                 urgency="medium",
                 status="fulfilled",
                 fulfilled_by_id=provider2.id,
-                fulfilled_at=datetime.utcnow() - timedelta(hours=1),
-                created_at=datetime.utcnow() - timedelta(hours=4)
+                fulfilled_at=utc_now() - timedelta(hours=1),
+                created_at=utc_now() - timedelta(hours=4)
             ),
             ReliefRequest(
                 ward_id=7,
@@ -781,7 +782,7 @@ def seed_database(reset: bool = False):
                 people_affected_count=22,
                 urgency="critical",
                 status="open",
-                created_at=datetime.utcnow() - timedelta(hours=7)
+                created_at=utc_now() - timedelta(hours=7)
             )
         ]
         for r in reqs:
