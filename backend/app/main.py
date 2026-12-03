@@ -26,7 +26,8 @@ try:
         alerts_router,
         shelters_router,
         relief_router,
-        telemetry_router
+        telemetry_router,
+        admin_router
     )
 except ImportError:
     from app.config import settings
@@ -41,7 +42,8 @@ except ImportError:
         alerts_router,
         shelters_router,
         relief_router,
-        telemetry_router
+        telemetry_router,
+        admin_router
     )
 
 # Setup Logging
@@ -58,13 +60,12 @@ Base.metadata.create_all(bind=engine)
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.APP_NAME} in '{settings.ENVIRONMENT}' environment...")
     logger.info(f"Risk Engine Mode: '{settings.RISK_ENGINE_MODE}'")
+    from backend.seed_data import ensure_migrations_and_admin
+    db = SessionLocal()
     try:
-        from backend.seed_data import ensure_migrations_and_admin
-        db = SessionLocal()
         ensure_migrations_and_admin(db)
+    finally:
         db.close()
-    except Exception as e:
-        logger.warning(f"Startup migration check: {e}")
     yield
     logger.info("Shutting down Flood-Flash Early Warning Backend...")
 
@@ -91,6 +92,7 @@ app.include_router(alerts_router)
 app.include_router(shelters_router)
 app.include_router(relief_router)
 app.include_router(telemetry_router)
+app.include_router(admin_router)
 
 @app.get("/")
 def root():

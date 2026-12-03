@@ -1,23 +1,34 @@
 import logging
 import os
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from backend.app.database import get_db
-from backend.app.models.db_models import Ward, SensorReading, Alert, Subscriber
+from backend.app.models.db_models import Ward, SensorReading, Alert, Subscriber, User
 from backend.app.schemas.api_schemas import AlertTriggerRequest, AlertOut, EmailRiskReportRequest
 from backend.app.services.risk_engine import calculate_risk
 from backend.app.services.safe_zone_service import get_nearest_safe_zone
 from backend.app.services.whatsapp_service import send_whatsapp_alert
-from backend.app.services.auth_service import require_official_role
+from backend.app.services.auth_service import get_current_user, require_official_role
 from backend.app.services.email_service import send_risk_report
+from backend.app.services.sms_alert_service import (
+    risk_meets_threshold,
+    send_area_sms_alert_background,
+)
+from backend.app.config import settings
 
 logger = logging.getLogger("alerts_router")
 
 router = APIRouter(prefix="/alerts", tags=["Alerts & Warnings"])
 
 @router.post("/trigger")
-def trigger_alert(payload: AlertTriggerRequest, db: Session = Depends(get_db), current_user = Depends(require_official_role)):
+def trigger_alert(
+    payload: AlertTriggerRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_official_role),
+):
     ward = db.query(Ward).filter(Ward.id == payload.ward_id).first()
     if not ward:
         raise HTTPException(status_code=404, detail="Ward not found")
@@ -30,23 +41,50 @@ def trigger_alert(payload: AlertTriggerRequest, db: Session = Depends(get_db), c
     triggered_by_str = current_user.full_name if current_user else payload.triggered_by
 
     subscribers = db.query(Subscriber).filter(Subscriber.ward_id == ward.id).all()
+    sms_user_count = 0
+    sms_scheduled = False
+    try:
+        should_send_sms = risk_meets_threshold(risk_level, settings.SMS_MIN_RISK_LEVEL)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if should_send_sms:
+        sms_user_count = (
+            db.query(User)
+            .filter(
+                func.lower(func.trim(User.district)) == ward.district.casefold(),
+                User.sms_opt_in.is_(True),
+                User.phone_number.isnot(None),
+                User.phone_number != "",
+            )
+            .count()
+        )
+        if sms_user_count:
+            background_tasks.add_task(
+                send_area_sms_alert_background,
+                ward.district,
+                risk_level,
+            )
+            sms_scheduled = True
     if not subscribers and not payload.direct_phone:
-        return {
-            "status": "no_recipients",
-            "id": None,
-            "ward_id": ward.id,
-            "risk_level": risk_level,
-            "channel": "none",
-            "message_text": payload.custom_message or f"[{risk_level.upper()}] Emergency advisory notification issued for {ward.name}.",
-            "recipient_count": 0,
-            "triggered_by": triggered_by_str,
-            "dispatch_summary": {
-                "total_subscribers": 0,
-                "whatsapp_sent": 0,
-                "opted_out_count": 0,
-                "recipient_results": []
+        if not sms_scheduled:
+            return {
+                "status": "no_recipients",
+                "id": None,
+                "ward_id": ward.id,
+                "risk_level": risk_level,
+                "channel": "none",
+                "message_text": payload.custom_message or f"[{risk_level.upper()}] Emergency advisory notification issued for {ward.name}.",
+                "recipient_count": 0,
+                "triggered_by": triggered_by_str,
+                "dispatch_summary": {
+                    "total_subscribers": 0,
+                    "whatsapp_sent": 0,
+                    "opted_out_count": 0,
+                    "recipient_results": [],
+                    "sms_scheduled": False,
+                    "sms_recipient_count": 0,
+                }
             }
-        }
 
     dispatch_results = []
     whatsapp_cnt = 0
@@ -91,9 +129,9 @@ def trigger_alert(payload: AlertTriggerRequest, db: Session = Depends(get_db), c
     alert_obj = Alert(
         ward_id=ward.id,
         risk_level=risk_level,
-        channel="whatsapp",
+        channel="whatsapp" if whatsapp_cnt else "sms",
         message_text=message_content,
-        recipient_count=whatsapp_cnt,
+        recipient_count=whatsapp_cnt or sms_user_count,
         delivery_status=str(dispatch_results),
         triggered_by=triggered_by_str
     )
@@ -120,7 +158,9 @@ def trigger_alert(payload: AlertTriggerRequest, db: Session = Depends(get_db), c
             "total_subscribers": len(subscribers),
             "whatsapp_sent": whatsapp_cnt,
             "opted_out_count": opted_out_cnt,
-            "recipient_results": dispatch_results
+            "recipient_results": dispatch_results,
+            "sms_scheduled": sms_scheduled,
+            "sms_recipient_count": sms_user_count,
         }
     }
 
@@ -132,15 +172,18 @@ def get_alerts(ward_id: Optional[int] = None, limit: int = 20, db: Session = Dep
     return query.order_by(Alert.timestamp.desc()).limit(limit).all()
 
 @router.post("/email-report")
-def email_risk_report(payload: EmailRiskReportRequest):
+def email_risk_report(
+    payload: EmailRiskReportRequest,
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.email:
+        raise HTTPException(status_code=400, detail="Your account does not have an email address.")
     try:
         threshold = float(os.getenv("ALERT_RISK_THRESHOLD", "0.7"))
-        if not 0.0 <= threshold <= 1.0:
-            raise ValueError
-    except ValueError:
-        message = "ALERT_RISK_THRESHOLD must be a number between 0 and 1."
-        logger.error(message)
-        return {"status": "error", "message": message, "sent": False}
+    except ValueError as exc:
+        raise HTTPException(status_code=500, detail="ALERT_RISK_THRESHOLD must be a number between 0 and 1.") from exc
+    if not 0.0 <= threshold <= 1.0:
+        raise HTTPException(status_code=500, detail="ALERT_RISK_THRESHOLD must be a number between 0 and 1.")
 
     high_severity = payload.risk_level.strip().upper() in {"HIGH", "CRITICAL"}
     if payload.auto_triggered and payload.probability < threshold and not high_severity:
@@ -149,10 +192,17 @@ def email_risk_report(payload: EmailRiskReportRequest):
             "message": f"Risk probability is below the alert threshold of {threshold:.0%}; no email was sent.",
             "sent": False,
         }
+    if os.getenv("EMAIL_REPORT_DEMO_MODE", "").strip().lower() in {"true", "1", "yes", "on"}:
+        return {
+            "status": "demo",
+            "message": f"Demo report prepared for {current_user.email}. No email was sent.",
+            "demo": True,
+            "sent": False,
+        }
 
     try:
         send_risk_report(
-            recipient=payload.email,
+            recipient=current_user.email,
             location_name=payload.location_name,
             latitude=payload.latitude,
             longitude=payload.longitude,
@@ -162,9 +212,12 @@ def email_risk_report(payload: EmailRiskReportRequest):
         )
     except (ValueError, RuntimeError) as exc:
         logger.error("Risk report email could not be sent: %s", exc)
-        return {"status": "error", "message": str(exc), "sent": False}
-
-    return {"status": "success", "message": "Risk report email sent successfully.", "sent": True}
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    return {
+        "status": "success",
+        "message": "Risk report email sent successfully.",
+        "sent": True,
+    }
 
 @router.post("/whatsapp-webhook")
 async def whatsapp_webhook(request: Request, db: Session = Depends(get_db)):

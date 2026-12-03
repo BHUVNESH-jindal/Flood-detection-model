@@ -1,6 +1,8 @@
 from pydantic import BaseModel, Field, ConfigDict
 from datetime import datetime
 from typing import Optional, List, Union, Literal
+from pydantic import field_validator
+from backend.app.services.phone_utils import normalize_phone_number
 
 # --- User & Auth Schemas ---
 class LoginRequest(BaseModel):
@@ -16,6 +18,44 @@ class GoogleAuthRequest(BaseModel):
     token: Optional[str] = None
     sub: Optional[str] = None
     avatar_url: Optional[str] = None
+    phone_number: str = Field(min_length=8, max_length=20)
+    district: str = Field(min_length=1, max_length=100)
+    sms_opt_in: bool = True
+
+    @field_validator("phone_number")
+    @classmethod
+    def normalize_phone(cls, value):
+        return normalize_phone_number(value)
+
+    @field_validator("district")
+    @classmethod
+    def clean_district(cls, value):
+        district = value.strip()
+        if not district:
+            raise ValueError("District is required")
+        return district
+
+
+class SMSTestRequest(BaseModel):
+    phone_number: str = Field(min_length=8, max_length=20)
+
+    @field_validator("phone_number")
+    @classmethod
+    def normalize_phone(cls, value):
+        return normalize_phone_number(value)
+
+
+class AlertSimulationRequest(BaseModel):
+    area: str = Field(min_length=1, max_length=100)
+    risk_level: Literal["Safe", "Watch", "Warning", "Critical"] = "Critical"
+
+    @field_validator("area")
+    @classmethod
+    def clean_area(cls, value):
+        area = value.strip()
+        if not area:
+            raise ValueError("Area is required")
+        return area
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -343,11 +383,6 @@ class LocationRiskOut(BaseModel):
     is_rainfall_real: bool = Field(default=False, description="True if precipitation data is real-data-backed, False if simulated fallback")
 
 class EmailRiskReportRequest(BaseModel):
-    email: str = Field(
-        min_length=3,
-        max_length=254,
-        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
-    )
     location_name: str = Field(min_length=1, max_length=200)
     latitude: float = Field(ge=-90.0, le=90.0)
     longitude: float = Field(ge=-180.0, le=180.0)

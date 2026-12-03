@@ -1,6 +1,6 @@
 from typing import List, Optional
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 from backend.app.database import get_db
 from backend.app.models.db_models import Ward, SensorReading, RiskAssessment, HistoricalIncident, Alert
@@ -11,6 +11,11 @@ from backend.app.services.pdf_service import generate_ward_pdf_report
 from backend.app.services.location_risk_service import evaluate_location_risk
 from backend.app.services.auth_service import get_current_user_optional, require_official_role
 from backend.app.routers.telemetry_router import ws_manager
+from backend.app.services.sms_alert_service import (
+    risk_meets_threshold,
+    send_area_sms_alert_background,
+)
+from backend.app.config import settings
 
 router = APIRouter(prefix="/wards", tags=["Wards & Telemetry"])
 
@@ -101,7 +106,13 @@ def get_ward_readings(ward_id: int, limit: int = 72, db: Session = Depends(get_d
     return list(reversed(readings))
 
 @router.post("/{ward_id}/simulate-reading")
-async def simulate_reading(ward_id: int, input_data: SimulateReadingInput, db: Session = Depends(get_db), current_user = Depends(require_official_role)):
+async def simulate_reading(
+    ward_id: int,
+    input_data: SimulateReadingInput,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_official_role),
+):
     ward = db.query(Ward).filter(Ward.id == ward_id).first()
     if not ward:
         raise HTTPException(status_code=404, detail="Ward not found")
@@ -127,6 +138,12 @@ async def simulate_reading(ward_id: int, input_data: SimulateReadingInput, db: S
     db.refresh(reading)
 
     risk_info = calculate_risk(reading, ward)
+    if risk_meets_threshold(risk_info["risk_level"], settings.SMS_MIN_RISK_LEVEL):
+        background_tasks.add_task(
+            send_area_sms_alert_background,
+            ward.district,
+            risk_info["risk_level"],
+        )
     await ws_manager.broadcast({
         "type": "telemetry_update",
         "ward_id": reading.ward_id,

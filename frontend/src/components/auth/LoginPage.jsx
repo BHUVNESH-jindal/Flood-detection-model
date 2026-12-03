@@ -26,6 +26,9 @@ export default function LoginPage({
   // Form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [district, setDistrict] = useState('');
+  const [smsOptIn, setSmsOptIn] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
   // Status & feedback
@@ -63,6 +66,9 @@ export default function LoginPage({
           full_name: userInfo.name || userInfo.email,
           sub: userInfo.sub,
           avatar_url: userInfo.picture || null,
+          phone_number: phoneNumber,
+          district,
+          sms_opt_in: smsOptIn,
         };
 
         const res = await loginWithGoogle(googlePayload);
@@ -96,6 +102,10 @@ export default function LoginPage({
   });
 
   const handleGoogleSignIn = () => {
+    if (!phoneNumber.trim() || !district.trim()) {
+      setErrorMsg('Enter your mobile number and district to register for local alerts.');
+      return;
+    }
     if (!isClientIdConfigured()) {
       setErrorMsg(
         'Google Sign-In is not configured yet. Please add VITE_GOOGLE_CLIENT_ID to frontend/.env and GOOGLE_CLIENT_ID to .env, then restart the dev server.'
@@ -281,6 +291,47 @@ export default function LoginPage({
           {portalTab === 'citizen' && (
             <div className="p-6 space-y-6">
               
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
+                    MOBILE NUMBER
+                  </label>
+                  <input
+                    type="tel"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    autoComplete="tel"
+                    className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-white transition-all"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
+                    DISTRICT
+                  </label>
+                  <input
+                    type="text"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    placeholder="e.g. Chamoli"
+                    autoComplete="address-level2"
+                    maxLength={100}
+                    className="w-full px-3.5 py-2.5 bg-black/50 border border-white/15 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-white transition-all"
+                    required
+                  />
+                </div>
+                <label className="flex items-start gap-2 text-[11px] text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={smsOptIn}
+                    onChange={(e) => setSmsOptIn(e.target.checked)}
+                    className="mt-0.5 accent-emerald-500"
+                  />
+                  Receive flood and landslide SMS alerts for this district
+                </label>
+              </div>
+
               {/* ── Real Google Sign-In Button ── */}
               <div>
                 <button

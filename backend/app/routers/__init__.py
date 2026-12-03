@@ -4,6 +4,7 @@ from backend.app.routers.alerts_router import router as alerts_router
 from backend.app.routers.shelters_router import router as shelters_router
 from backend.app.routers.relief_router import router as relief_router
 from backend.app.routers.telemetry_router import router as telemetry_router
+from backend.app.routers.admin_router import router as admin_router
 
 __all__ = [
     "auth_router",
@@ -12,4 +13,5 @@ __all__ = [
     "shelters_router",
     "relief_router",
     "telemetry_router",
+    "admin_router",
 ]

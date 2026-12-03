@@ -144,15 +144,29 @@ def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depe
             full_name=full_name,
             hashed_password=hash_password(f"google_oauth_{email}_{time.time()}"),
             role="viewer",
-            district="Uttarakhand General"
+            district=payload.district,
+            phone_number=payload.phone_number,
+            sms_opt_in=payload.sms_opt_in
         )
         db.add(user)
         db.commit()
         db.refresh(user)
     else:
         # Keep display name in sync with Google profile
+        changed = False
         if full_name and full_name != user.full_name:
             user.full_name = full_name
+            changed = True
+        if user.phone_number != payload.phone_number:
+            user.phone_number = payload.phone_number
+            changed = True
+        if user.district != payload.district:
+            user.district = payload.district
+            changed = True
+        if user.sms_opt_in != payload.sms_opt_in:
+            user.sms_opt_in = payload.sms_opt_in
+            changed = True
+        if changed:
             db.commit()
             db.refresh(user)
 

@@ -11,7 +11,7 @@ const checklistItems = [
  { key: 'storeWater', title: 'Store clean drinking water in sealed containers', detail: 'Use only water known to be safe to drink.' },
 ];
 
-export default function LiveAlertsSafetyView({ onNavigateTab }) {
+export default function LiveAlertsSafetyView({ onNavigateTab, currentUser }) {
  const [wards, setWards] = useState([]);
  const [safeZones, setSafeZones] = useState([]);
  const [selectedWard, setSelectedWard] = useState(null);
@@ -21,10 +21,13 @@ export default function LiveAlertsSafetyView({ onNavigateTab }) {
  const [wardsLoading, setWardsLoading] = useState(true);
  const [telemetryError, setTelemetryError] = useState(null);
  const [checkedItems, setCheckedItems] = useState({});
- const [notificationEmail, setNotificationEmail] = useState('');
- const [automaticEmailAlerts, setAutomaticEmailAlerts] = useState(false);
+ const reportRecipient = currentUser?.email?.trim() || '';
+ const [automaticEmailAlertEmail, setAutomaticEmailAlertEmail] = useState('');
  const [emailLoading, setEmailLoading] = useState(false);
  const [emailStatus, setEmailStatus] = useState(null);
+ const automaticEmailAlerts = Boolean(
+  reportRecipient && automaticEmailAlertEmail === reportRecipient
+ );
  const mapSectionRef = useRef(null);
  const locationCheckSequence = useRef(0);
  const autoAlertedCheckId = useRef(0);
@@ -42,10 +45,9 @@ export default function LiveAlertsSafetyView({ onNavigateTab }) {
   }
  };
 
- const sendLocationReport = async (location, autoTriggered, recipient = notificationEmail) => {
-  const email = recipient.trim();
-  if (!email) {
-   setEmailStatus({ kind: 'error', message: 'Enter an email address to receive this report.' });
+ const sendLocationReport = async (location, autoTriggered) => {
+  if (!reportRecipient) {
+   setEmailStatus({ kind: 'error', message: 'Sign in with an account that has an email address to receive this report.' });
    return;
   }
 
@@ -53,7 +55,6 @@ export default function LiveAlertsSafetyView({ onNavigateTab }) {
   setEmailStatus(null);
   try {
    const response = await sendEmailRiskReport({
-    email,
     location_name: location.location_name,
     latitude: location.latitude,
     longitude: location.longitude,
@@ -63,13 +64,19 @@ export default function LiveAlertsSafetyView({ onNavigateTab }) {
     auto_triggered: autoTriggered
    });
    setEmailStatus({
-    kind: response.sent ? 'success' : response.status === 'threshold_not_met' ? 'info' : 'error',
-    message: autoTriggered && response.sent
-     ? `High risk threshold exceeded — alert emailed to ${email}`
+    kind: response.sent
+     ? 'success'
+     : ['threshold_not_met', 'demo'].includes(response.status)
+      ? 'info'
+      : 'error',
+    message: response.sent
+     ? autoTriggered
+      ? `High risk threshold exceeded — alert emailed to ${reportRecipient}`
+      : 'SuccessFully Sent'
      : response.message
    });
   } catch (error) {
-   setEmailStatus({ kind: 'error', message: error.message || 'Unable to send the risk report email.' });
+   setEmailStatus({ kind: 'error', message: 'Email reporting is not available on this server. Contact your administrator.' });
   } finally {
    setEmailLoading(false);
   }
@@ -80,10 +87,10 @@ export default function LiveAlertsSafetyView({ onNavigateTab }) {
   || ['HIGH', 'CRITICAL'].includes((location.risk_level || '').toUpperCase())
  );
 
- const sendAutomaticReportOnce = (location, checkId, recipient = notificationEmail) => {
+ const sendAutomaticReportOnce = (location, checkId) => {
   if (
    !location
-   || !recipient.trim()
+   || !reportRecipient
    || !isAutoAlertEligible(location)
    || autoAlertedCheckId.current === checkId
   ) {
@@ -91,7 +98,7 @@ export default function LiveAlertsSafetyView({ onNavigateTab }) {
   }
 
   autoAlertedCheckId.current = checkId;
-  void sendLocationReport(location, true, recipient);
+  void sendLocationReport(location, true);
  };
 
  const scrollToMap = () => {
@@ -184,17 +191,11 @@ export default function LiveAlertsSafetyView({ onNavigateTab }) {
      onViewOnMap={scrollToMap}
      onEmailReport={() => queriedLocation && sendLocationReport(queriedLocation, false)}
      emailReportLoading={emailLoading}
-     emailReportDisabled={!notificationEmail.trim()}
-     notificationEmail={notificationEmail}
-     onNotificationEmailChange={(email) => {
-      setNotificationEmail(email);
-      if (automaticEmailAlerts) {
-       sendAutomaticReportOnce(queriedLocation, locationCheckSequence.current, email);
-      }
-     }}
+     emailReportDisabled={!reportRecipient}
+     reportRecipient={reportRecipient}
      automaticEmailAlerts={automaticEmailAlerts}
      onAutomaticEmailAlertsChange={(enabled) => {
-      setAutomaticEmailAlerts(enabled);
+      setAutomaticEmailAlertEmail(enabled ? reportRecipient : '');
       if (enabled) {
        sendAutomaticReportOnce(queriedLocation, locationCheckSequence.current);
       }

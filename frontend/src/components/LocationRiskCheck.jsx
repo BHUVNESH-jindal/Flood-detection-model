@@ -13,8 +13,7 @@ export default function LocationRiskCheck({
  onEmailReport,
  emailReportLoading = false,
  emailReportDisabled = false,
- notificationEmail = '',
- onNotificationEmailChange,
+ reportRecipient = '',
  automaticEmailAlerts = false,
  onAutomaticEmailAlertsChange,
  emailStatus
@@ -227,22 +226,18 @@ export default function LocationRiskCheck({
  {onEmailReport && (
  <div className="space-y-3 border-t border-slate-200 pt-4">
   <div className="flex flex-col md:flex-row md:items-end gap-3">
-   <label htmlFor="risk-report-email" className="flex-1 text-xs font-bold text-slate-800">
-    Email for risk alerts
-    <input
-     id="risk-report-email"
-     type="email"
-     value={notificationEmail}
-     onChange={(event) => onNotificationEmailChange?.(event.target.value)}
-     placeholder="Enter email for risk alerts..."
-     className="mt-1 w-full px-3 py-2 text-sm font-normal border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-    />
-   </label>
+   <div className="flex-1 text-xs font-bold text-slate-800">
+    Report recipient
+    <p className="mt-1 px-3 py-2 text-sm font-normal border border-slate-200 rounded-lg bg-slate-50 text-slate-700">
+     {reportRecipient || 'Sign in to receive reports by email'}
+    </p>
+   </div>
    <div className="flex flex-wrap items-center gap-3">
     <label className="inline-flex items-center gap-2 text-xs text-slate-700">
      <input
       type="checkbox"
       checked={automaticEmailAlerts}
+      disabled={emailReportDisabled}
       onChange={(event) => onAutomaticEmailAlertsChange?.(event.target.checked)}
       className="rounded border-slate-300"
      />

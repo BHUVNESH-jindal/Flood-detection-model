@@ -7,6 +7,26 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000
 
 let authToken = localStorage.getItem('flood_flash_token') || null;
 
+function formatApiErrorDetail(detail) {
+ if (typeof detail === 'string') return detail;
+ if (Array.isArray(detail)) {
+  return detail.map((item) => {
+   if (typeof item === 'string') return item;
+   if (!item || typeof item !== 'object') return String(item);
+   const message = item.msg || item.message;
+   if (!message) return 'The server returned an unexpected error.';
+   const location = Array.isArray(item.loc)
+    ? item.loc.filter((part) => part !== 'body').join('.')
+    : '';
+   return location ? `${location}: ${message}` : message;
+  }).join('; ');
+ }
+ if (detail && typeof detail === 'object') {
+  return detail.message || detail.msg || 'The server returned an unexpected error.';
+ }
+ return String(detail);
+}
+
 export function setAuthToken(token) {
  authToken = token;
  if (token) {
@@ -45,7 +65,9 @@ async function apiFetch(endpoint, options = {}) {
  let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
  try {
  const errorJson = JSON.parse(errorText);
- if (errorJson.detail) errorMessage = errorJson.detail;
+ if (errorJson.detail !== undefined) {
+  errorMessage = formatApiErrorDetail(errorJson.detail);
+ }
  } catch {
  if (errorText) errorMessage = errorText;
  }
@@ -155,7 +177,10 @@ export async function loginWithGoogle(googleData) {
         email: googleData.email || null,
         full_name: googleData.full_name || googleData.name || null,
         sub: googleData.sub || null,
-        avatar_url: googleData.avatar_url || googleData.picture || null
+        avatar_url: googleData.avatar_url || googleData.picture || null,
+        phone_number: googleData.phone_number || null,
+        district: googleData.district || null,
+        sms_opt_in: googleData.sms_opt_in ?? true
       };
 
   const data = await apiFetch('/auth/google', {

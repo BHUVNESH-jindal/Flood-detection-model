@@ -130,6 +130,7 @@ export default function App() {
  const handleLogout = () => {
  setCurrentUser(null);
  localStorage.removeItem('flood_flash_user');
+ setAuthToken(null);
  showToast('Logged out of Citizen Profile.');
  };
 
@@ -291,6 +292,7 @@ export default function App() {
  <LiveAlertsSafetyView
  onNavigateTab={setActiveTab}
  onOpenReportModal={() => setHelpModal({ open: true, type: 'pump' })}
+ currentUser={currentUser}
  />
  )}
 

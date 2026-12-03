@@ -27,19 +27,20 @@ from backend.app.services.auth_service import hash_password
 
 def ensure_migrations_and_admin(db):
     """
-    Non-destructive schema migrations and admin seeding for SQLite.
-    Guarantees 'email' column on 'users' and 'donation_transactions' table exists.
+    Non-destructive user-profile schema migrations and admin seeding.
     """
-    from sqlalchemy import text
-    try:
-        # Check if email column exists in users
-        cols = [row[1] for row in db.execute(text("PRAGMA table_info(users)")).fetchall()]
-        if "email" not in cols:
-            print("Migrating schema: Adding 'email' column to users table...")
-            db.execute(text("ALTER TABLE users ADD COLUMN email VARCHAR"))
-            db.commit()
-    except Exception as e:
-        print(f"Schema migration check note: {e}")
+    from sqlalchemy import inspect, text
+    columns = {column["name"] for column in inspect(db.bind).get_columns("users")}
+    if "email" not in columns:
+        print("Migrating schema: Adding 'email' column to users table...")
+        db.execute(text("ALTER TABLE users ADD COLUMN email VARCHAR"))
+    if "phone_number" not in columns:
+        print("Migrating schema: Adding 'phone_number' column to users table...")
+        db.execute(text("ALTER TABLE users ADD COLUMN phone_number VARCHAR"))
+    if "sms_opt_in" not in columns:
+        print("Migrating schema: Adding 'sms_opt_in' column to users table...")
+        db.execute(text("ALTER TABLE users ADD COLUMN sms_opt_in BOOLEAN NOT NULL DEFAULT TRUE"))
+    db.commit()
 
     # Ensure admin users exist
     admin_accounts = [

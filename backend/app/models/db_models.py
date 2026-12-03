@@ -16,6 +16,8 @@ class User(Base):
     role = Column(String, nullable=False, default="viewer")  # district_official, viewer
     full_name = Column(String, nullable=False)
     district = Column(String, nullable=True)
+    phone_number = Column(String, nullable=True)
+    sms_opt_in = Column(Boolean, nullable=False, default=True, server_default="true")
 
 class Ward(Base):
     __tablename__ = "wards"
@@ -106,6 +108,17 @@ class Alert(Base):
     triggered_by = Column(String, nullable=False, default="auto")
 
     ward = relationship("Ward", back_populates="alerts")
+
+class SMSAlertLog(Base):
+    __tablename__ = "sms_alert_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    area = Column(String, nullable=False, index=True)
+    risk_level = Column(String, nullable=False)
+    sent_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    status = Column(String, nullable=False)
+    detail = Column(Text, nullable=True)
 
 class Subscriber(Base):
     __tablename__ = "subscribers"

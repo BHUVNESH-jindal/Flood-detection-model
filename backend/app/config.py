@@ -1,6 +1,6 @@
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from typing import Optional
 
 class Settings(BaseSettings):
@@ -20,12 +20,15 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = "sqlite:///./flood_flash.db"
     
-    # WhatsApp Dispatch (1-Click wa.me approach — no API credentials needed)
-    # These fields are kept for legacy compatibility but are not used in production.
-    TWILIO_ACCOUNT_SID: Optional[str] = None
-    TWILIO_AUTH_TOKEN: Optional[str] = None
-    TWILIO_WHATSAPP_NUMBER: str = "whatsapp:+14155238886"
-    TWILIO_CONTENT_SID: Optional[str] = None
+    # SMS Dispatch
+    SMS_ENABLED: bool = False
+    SMS_PROVIDER: str = "textbee"
+    TEXTBEE_API_KEY: Optional[str] = None
+    TEXTBEE_DEVICE_ID: Optional[str] = None
+    TEXTBEE_BASE_URL: str = "https://api.textbee.dev"
+    SMS_MIN_RISK_LEVEL: str = "Warning"
+    SMS_COOLDOWN_MINUTES: int = Field(default=60, ge=0)
+    SMS_BATCH_SIZE: int = Field(default=50, ge=1)
     
     # Simulation / Risk Background Job Interval (seconds)
     SIMULATION_INTERVAL_SECONDS: int = 60
@@ -64,6 +67,22 @@ class Settings(BaseSettings):
                     pass
             return [i.strip() for i in v.split(",") if i.strip()]
         return v
+
+    @field_validator("SMS_PROVIDER", mode="before")
+    @classmethod
+    def validate_sms_provider(cls, value):
+        provider = str(value).strip().lower()
+        if provider not in {"textbee", "console"}:
+            raise ValueError("SMS_PROVIDER must be 'textbee' or 'console'")
+        return provider
+
+    @field_validator("SMS_MIN_RISK_LEVEL")
+    @classmethod
+    def validate_sms_min_risk_level(cls, value):
+        levels = {"safe", "watch", "warning", "critical"}
+        if value.strip().lower() not in levels:
+            raise ValueError("SMS_MIN_RISK_LEVEL must be Safe, Watch, Warning, or Critical")
+        return value.strip().title()
 
     model_config = SettingsConfigDict(
         env_file=(".env", "backend/.env", "../.env"),

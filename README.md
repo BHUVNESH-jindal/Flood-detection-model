@@ -21,7 +21,7 @@
   │ • ML & Physics Risk Engine    │ ────────────── Escalation ─────────►│ • Live Request Feed & Filters │
   │ • Interactive Risk Map        │          (or Official Declared)     │ • Public "Report Need" Form   │
   │ • Safe Zone GIS Routing       │                                     │ • Public "Register Helper"    │
-  │ • Multi-lingual WhatsApp/SMS  │                                     │ • Phone Privacy & Anti-Spam   │
+  │ • WhatsApp + TextBee SMS      │                                     │ • Phone Privacy & Anti-Spam   │
   │ • PDF Audit Report Export     │                                     │ • External Donation Links     │
   └───────────────────────────────┘                                     └───────────────────────────────┘
 ```
@@ -31,7 +31,7 @@ The system operates across two clear phases:
 1. **Pre-Disaster Phase (Prediction & Alerting Dashboard)**:
    - Evaluates 72h monsoonal precipitation, 1h torrential rainfall rate, soil pore saturation, and slope displacement angle.
    - Computes risk levels (`Safe`, `Watch`, `Warning`, `Critical`) using physics thresholds & XGBoost ML model ($F_1 \approx 0.94$, $ROC\text{-}AUC \approx 0.98$).
-   - Automatically dispatches multi-channel emergency alerts (WhatsApp + SMS fallback) in Hindi (`hi`), Garhwali (`gar`), and English (`en`).
+   - Queues SMS alerts through TextBee for opted-in registered users when a district reaches the configured risk level; existing WhatsApp subscriber links remain available.
    - Calculates nearest evacuation safe zones via Haversine GIS distance logic.
    - Offers single-click PDF Monsoonal Risk Audit Report exports per ward.
 
@@ -57,7 +57,7 @@ The system operates across two clear phases:
 - **Database & ORM**: SQLite / SQLAlchemy ORM (configured with WAL mode for concurrency, PostgreSQL ready).
 - **Machine Learning**: XGBoost classifier trained on historical monsoonal landslide/flood features.
 - **Authentication**: Role-Based Access Control (RBAC) with JWT Bearer Tokens and Passlib (`pbkdf2_sha256`) password hashing.
-- **Alert Dissemination**: Multi-lingual message engine + Twilio WhatsApp & SMS fallback dispatch.
+- **Alert Dissemination**: Existing WhatsApp deep links and batched TextBee SMS alerts for opted-in users.
 - **Reporting**: ReportLab PDF document generator.
 
 ### Frontend
