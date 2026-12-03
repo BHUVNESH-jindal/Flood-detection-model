@@ -42,60 +42,61 @@ def ensure_migrations_and_admin(db):
         db.execute(text("ALTER TABLE users ADD COLUMN sms_opt_in BOOLEAN NOT NULL DEFAULT TRUE"))
     db.commit()
 
-    # Ensure admin users exist
-    admin_accounts = [
-        {
-            "username": "officer.rawat@uk-relief.gov.in",
-            "email": "officer.rawat@uk-relief.gov.in",
-            "password": "official123",
-            "role": "district_official",
-            "full_name": "Col. Sanjeev Rawat (Retd.)",
-            "district": "Chamoli"
-        },
-        {
-            "username": "vikram.negi@uk-relief.gov.in",
-            "email": "vikram.negi@uk-relief.gov.in",
-            "password": "official123",
-            "role": "district_official",
-            "full_name": "SDMA Officer - Vikram Negi",
-            "district": "Dehradun HQ"
-        },
-        {
-            "username": "admin_official",
-            "email": "officer.name@uk-relief.gov.in",
-            "password": "official123",
-            "role": "district_official",
-            "full_name": "Officer Sharma (District Disaster Authority)",
-            "district": "Rudraprayag"
-        },
-        {
-            "username": "observer",
-            "email": "observer@uk-relief.gov.in",
-            "password": "viewer123",
-            "role": "viewer",
-            "full_name": "Journalist / Public Observer",
-            "district": "All"
-        }
-    ]
+    # Ensure demo admin/viewer users exist ONLY in development
+    if settings.ENVIRONMENT.strip().lower() == "development":
+        admin_accounts = [
+            {
+                "username": "officer.rawat@uk-relief.gov.in",
+                "email": "officer.rawat@uk-relief.gov.in",
+                "password": "official123",
+                "role": "district_official",
+                "full_name": "Col. Sanjeev Rawat (Retd.)",
+                "district": "Chamoli"
+            },
+            {
+                "username": "vikram.negi@uk-relief.gov.in",
+                "email": "vikram.negi@uk-relief.gov.in",
+                "password": "official123",
+                "role": "district_official",
+                "full_name": "SDMA Officer - Vikram Negi",
+                "district": "Dehradun HQ"
+            },
+            {
+                "username": "admin_official",
+                "email": "officer.name@uk-relief.gov.in",
+                "password": "official123",
+                "role": "district_official",
+                "full_name": "Officer Sharma (District Disaster Authority)",
+                "district": "Rudraprayag"
+            },
+            {
+                "username": "observer",
+                "email": "observer@uk-relief.gov.in",
+                "password": "viewer123",
+                "role": "viewer",
+                "full_name": "Journalist / Public Observer",
+                "district": "All"
+            }
+        ]
 
-    for acc in admin_accounts:
-        user = db.query(User).filter(
-            (User.username == acc["username"]) | (User.email == acc["email"])
-        ).first()
-        if not user:
-            user = User(
-                username=acc["username"],
-                email=acc["email"],
-                hashed_password=hash_password(acc["password"]),
-                role=acc["role"],
-                full_name=acc["full_name"],
-                district=acc["district"]
-            )
-            db.add(user)
-        else:
-            if not user.email:
-                user.email = acc["email"]
-    db.commit()
+        for acc in admin_accounts:
+            user = db.query(User).filter(
+                (User.username == acc["username"]) | (User.email == acc["email"])
+            ).first()
+            if not user:
+                user = User(
+                    username=acc["username"],
+                    email=acc["email"],
+                    hashed_password=hash_password(acc["password"]),
+                    role=acc["role"],
+                    full_name=acc["full_name"],
+                    district=acc["district"]
+                )
+                db.add(user)
+            else:
+                if not user.email:
+                    user.email = acc["email"]
+        db.commit()
 
     # Ensure donation transactions exist
     if db.query(DonationTransaction).count() == 0:

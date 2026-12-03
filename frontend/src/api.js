@@ -167,17 +167,12 @@ export function normalizeWard(rawWard) {
 
 // --- Auth APIs ---
 export async function loginWithGoogle(googleData) {
-  // If a raw Google ID token (credential) is passed as a string, send it directly
+  // Send Google credential (ID token) or OAuth2 access_token for server-side verification
   const payload = typeof googleData === 'string'
     ? { credential: googleData }
     : {
-        // credential = real Google ID token (from @react-oauth/google implicit flow)
         credential: googleData.credential || null,
-        // Fallback fields used when no credential is available (dev mode)
-        email: googleData.email || null,
-        full_name: googleData.full_name || googleData.name || null,
-        sub: googleData.sub || null,
-        avatar_url: googleData.avatar_url || googleData.picture || null,
+        access_token: googleData.access_token || null,
         phone_number: googleData.phone_number || null,
         district: googleData.district || null,
         sms_opt_in: googleData.sms_opt_in ?? true

@@ -43,29 +43,16 @@ export default function LoginPage({
   };
 
   // ─── Real Google OAuth via @react-oauth/google ───────────────────────────
-  // Uses the Authorization Code flow (popup) — sends the Google credential
-  // (ID token) to our backend for server-side verification.
+  // Obtains a Google OAuth2 access token and sends it directly to our backend,
+  // which verifies the token and derives email/name server-side with Google.
   const triggerGoogleLogin = useGoogleLogin({
-    // tokenResponse flow gives us access_token; use code flow for ID token
     flow: 'implicit',
     onSuccess: async (tokenResponse) => {
-      // tokenResponse.access_token is a Google Access Token.
-      // We fetch the userinfo to get email + name, then send to backend.
       setIsGoogleLoading(true);
       setErrorMsg(null);
       try {
-        // Fetch user info from Google
-        const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
-        });
-        if (!userInfoRes.ok) throw new Error('Failed to fetch Google profile info.');
-        const userInfo = await userInfoRes.json();
-
         const googlePayload = {
-          email: userInfo.email,
-          full_name: userInfo.name || userInfo.email,
-          sub: userInfo.sub,
-          avatar_url: userInfo.picture || null,
+          access_token: tokenResponse.access_token,
           phone_number: phoneNumber,
           district,
           sms_opt_in: smsOptIn,
@@ -81,7 +68,6 @@ export default function LoginPage({
             role: res.role,
             token: res.access_token,
             authMethod: 'google',
-            avatar_url: userInfo.picture || null,
           });
         }, 500);
       } catch (err) {

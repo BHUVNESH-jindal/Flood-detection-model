@@ -250,17 +250,23 @@ class SMSAdminEndpointTests(unittest.TestCase):
         send_alert.assert_called_once_with("Chamoli", "Critical")
 
     def test_google_registration_stores_normalized_phone_and_opt_in_choice(self):
+        auth_router = import_module("backend.app.routers.auth_router")
         registration = {
-            "email": "new.citizen@example.com",
-            "full_name": "New Citizen",
+            "credential": "mock-google-id-token",
             "phone_number": "98765 43210",
             "district": " Chamoli ",
             "sms_opt_in": False,
         }
-        response = self.client.post("/auth/google", json=registration)
+        with patch.object(
+            auth_router,
+            "verify_google_identity",
+            return_value=("new.citizen@example.com", "New Citizen"),
+        ):
+            response = self.client.post("/auth/google", json=registration)
 
         self.assertEqual(response.status_code, 200)
-        user = self.session.query(User).filter_by(email=registration["email"]).one()
+        self.assertEqual(response.json()["role"], "viewer")
+        user = self.session.query(User).filter_by(email="new.citizen@example.com").one()
         self.assertEqual(user.phone_number, "+919876543210")
         self.assertEqual(user.district, "Chamoli")
         self.assertFalse(user.sms_opt_in)

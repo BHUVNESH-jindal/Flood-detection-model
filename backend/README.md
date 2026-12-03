@@ -78,14 +78,16 @@ Interactive API documentation will be available at: **http://localhost:8000/docs
 
 ---
 
-## 🔐 Authentication & Control Room Demo Accounts
+## 🔐 Authentication & Control Room Demo Accounts (Development Only)
+
+> **Demo-only notice:** These seeded accounts are created **only when `ENVIRONMENT=development`**. In any non-development environment, the backend refuses to start if `JWT_SECRET_KEY` is still `replace-with-a-long-random-value`.
 
 The API enforces Role-Based Access Control (RBAC) via JWT Bearer Tokens:
 
 | Username | Password | Role | Permissions |
 | :--- | :--- | :--- | :--- |
-| `admin_official` | `official123` | `district_official` | Full Read & Write (Can trigger emergency alerts, verify helpers, update request statuses & execute simulation spikes) |
-| `observer` | `viewer123` | `viewer` | Read-Only (Can inspect map telemetry, view public relief feeds & download PDF reports) |
+| `admin_official` (demo-only) | `official123` | `district_official` | Full Read & Write (Can trigger emergency alerts, verify helpers, update request statuses & execute simulation spikes) |
+| `observer` (demo-only) | `viewer123` | `viewer` | Read-Only (Can inspect map telemetry, view public relief feeds & download PDF reports) |
 
 ---
 

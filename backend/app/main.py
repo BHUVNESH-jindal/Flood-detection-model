@@ -58,6 +58,12 @@ Base.metadata.create_all(bind=engine)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.ENVIRONMENT.strip().lower() != "development":
+        secret = (settings.JWT_SECRET_KEY or "").strip()
+        if not secret or secret == "replace-with-a-long-random-value":
+            raise RuntimeError(
+                "Refusing to start with placeholder JWT_SECRET_KEY outside development."
+            )
     logger.info(f"Starting {settings.APP_NAME} in '{settings.ENVIRONMENT}' environment...")
     logger.info(f"Risk Engine Mode: '{settings.RISK_ENGINE_MODE}'")
     from backend.seed_data import ensure_migrations_and_admin

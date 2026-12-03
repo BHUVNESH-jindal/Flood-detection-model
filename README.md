@@ -116,14 +116,17 @@ SIH_2026/
 
 ---
 
-## 🔐 Default Demo & Control Room Accounts
+## 🔐 Default Demo & Control Room Accounts (Development Only)
+
+> **Demo-only notice:** The seeded accounts below are created **only when `ENVIRONMENT=development`** and must not be used in production. Outside development, startup is refused if `JWT_SECRET_KEY` is left as the placeholder `replace-with-a-long-random-value`.
 
 The system implements Role-Based Access Control (RBAC):
 
 | Username | Password | Role | Permissions |
 | :--- | :--- | :--- | :--- |
-| `admin_official` | `official123` | `district_official` | Full Access: Activate/deactivate incidents, verify helpers, update request statuses, broadcast emergency alerts, run simulation spikes |
-| `observer` | `viewer123` | `viewer` | Read-Only: Inspect risk map telemetry, view public relief feeds, download PDF reports |
+| `admin_official` (demo-only) | `official123` | `district_official` | Full Access: Activate/deactivate incidents, verify helpers, update request statuses, broadcast emergency alerts, run simulation spikes |
+| `officer.rawat@uk-relief.gov.in` (demo-only) | `official123` | `district_official` | Demo district official login for Chamoli |
+| `observer` (demo-only) | `viewer123` | `viewer` | Read-Only: Inspect risk map telemetry, view public relief feeds, download PDF reports |
 
 ---
 

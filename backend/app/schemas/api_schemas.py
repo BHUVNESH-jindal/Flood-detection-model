@@ -10,14 +10,9 @@ class LoginRequest(BaseModel):
     password: str
 
 class GoogleAuthRequest(BaseModel):
-    # Real Google OAuth: ID token (credential) from Google Identity Services
-    credential: Optional[str] = None  # Google ID token (JWT) — verified server-side
-    # Legacy / fallback fields (kept for dev/test)
-    email: Optional[str] = None
-    full_name: Optional[str] = "Google Citizen"
-    token: Optional[str] = None
-    sub: Optional[str] = None
-    avatar_url: Optional[str] = None
+    # Real Google OAuth: ID token (credential) or OAuth2 access_token verified server-side
+    credential: Optional[str] = None
+    access_token: Optional[str] = None
     phone_number: str = Field(min_length=8, max_length=20)
     district: str = Field(min_length=1, max_length=100)
     sms_opt_in: bool = True

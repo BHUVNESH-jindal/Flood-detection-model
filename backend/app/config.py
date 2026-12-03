@@ -1,12 +1,12 @@
 import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from typing import Optional
 
 class Settings(BaseSettings):
     APP_NAME: str = "PREDICT FLOW Emergency & GIS Early Warning Backend"
     ENVIRONMENT: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False
     
     # JWT Authentication (Required from environment, no default fallback)
     JWT_SECRET_KEY: str
@@ -44,8 +44,7 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:3000",
-        "http://localhost:8000",
-        "https://your-production-domain.com"
+        "http://localhost:8000"
     ]
 
     @field_validator("DEBUG", mode="before")
@@ -83,6 +82,16 @@ class Settings(BaseSettings):
         if value.strip().lower() not in levels:
             raise ValueError("SMS_MIN_RISK_LEVEL must be Safe, Watch, Warning, or Critical")
         return value.strip().title()
+
+    @model_validator(mode="after")
+    def validate_production_secret(self):
+        if self.ENVIRONMENT.strip().lower() != "development":
+            secret = (self.JWT_SECRET_KEY or "").strip()
+            if not secret or secret == "replace-with-a-long-random-value":
+                raise ValueError(
+                    "JWT_SECRET_KEY must not be the placeholder value outside development"
+                )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=(".env", "backend/.env", "../.env"),

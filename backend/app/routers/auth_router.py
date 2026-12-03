@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 import time
+import httpx
+from typing import Optional
+from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.models.db_models import User
 from backend.app.schemas.api_schemas import LoginRequest, GoogleAuthRequest, TokenResponse, UserOut
@@ -10,6 +13,132 @@ from backend.app.services.auth_service import (
 )
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def verify_google_identity(
+    credential: Optional[str] = None,
+    access_token: Optional[str] = None,
+) -> tuple[str, str]:
+    """
+    Verify a Google ID token (`credential`) or OAuth2 `access_token` server-side.
+    Returns (email, full_name) derived exclusively from Google's verified response.
+    """
+    if not credential and not access_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A verified Google credential or access_token is required",
+        )
+
+    client_id = (settings.GOOGLE_CLIENT_ID or "").strip()
+    if not client_id or client_id in {
+        "YOUR_GOOGLE_CLIENT_ID_HERE.apps.googleusercontent.com",
+        "your_google_client_id.apps.googleusercontent.com",
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Google OAuth is not configured on this server. "
+                "Set GOOGLE_CLIENT_ID in .env to your Google Cloud OAuth Client ID."
+            ),
+        )
+
+    email = ""
+    full_name = ""
+
+    if credential:
+        try:
+            from google.oauth2 import id_token as google_id_token
+            from google.auth.transport import requests as google_requests
+
+            id_info = google_id_token.verify_oauth2_token(
+                credential,
+                google_requests.Request(),
+                client_id,
+                clock_skew_in_seconds=10,
+            )
+            if id_info.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid Google ID token issuer",
+                )
+            if str(id_info.get("email_verified", "")).lower() != "true":
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Google account email is not verified",
+                )
+            email = (id_info.get("email") or "").strip().lower()
+            full_name = (id_info.get("name") or "").strip()
+        except HTTPException:
+            raise
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Google token verification failed: {exc}",
+            ) from exc
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Google authentication error: {exc}",
+            ) from exc
+    else:
+        try:
+            token_resp = httpx.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"access_token": access_token},
+                timeout=10.0,
+            )
+            if token_resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid or expired Google access token",
+                )
+            token_info = token_resp.json()
+            if client_id not in {token_info.get("aud"), token_info.get("azp")}:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Google access token was not issued for this application",
+                )
+            if str(token_info.get("email_verified", "")).lower() != "true":
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Google account email is not verified",
+                )
+
+            user_resp = httpx.get(
+                "https://www.googleapis.com/oauth2/v3/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"},
+                timeout=10.0,
+            )
+            if user_resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Failed to verify Google user profile",
+                )
+            user_info = user_resp.json()
+            if str(user_info.get("email_verified", "")).lower() != "true":
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Google account email is not verified",
+                )
+            email = (user_info.get("email") or "").strip().lower()
+            full_name = (user_info.get("name") or "").strip()
+        except HTTPException:
+            raise
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Failed to verify Google access token: {exc}",
+            ) from exc
+
+    if not email or "@" not in email:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A verified Google email address is required",
+        )
+    if not full_name:
+        full_name = email.split("@")[0].replace(".", " ").title()
+
+    return email, full_name
 
 @router.post("/login", response_model=TokenResponse)
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
@@ -44,91 +173,25 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
 @router.post("/google", response_model=TokenResponse)
 def google_auth(payload: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
     """
-    Authenticate or register a citizen/user using Google Identity credentials.
-
-    Priority 1: Real Google OAuth — verifies `credential` (ID token) server-side.
-    Priority 2: Dev/legacy fallback — trusts `email` + `full_name` directly
-                (only used when GOOGLE_CLIENT_ID is not set or during local dev).
+    Authenticate or register a citizen viewer using a Google-verified token.
+    Email and display name are derived exclusively from Google's verified response.
+    Non-viewer accounts (officials) are rejected with 403.
     """
-    email: str = ""
-    full_name: str = ""
+    email, full_name = verify_google_identity(
+        credential=payload.credential,
+        access_token=payload.access_token,
+    )
 
-    # ── Path 1: Real Google OAuth — verify the ID token server-side ───────────
-    if payload.credential:
-        try:
-            from google.oauth2 import id_token as google_id_token
-            from google.auth.transport import requests as google_requests
-            try:
-                from backend.app.config import settings
-            except ImportError:
-                from app.config import settings
-
-            client_id = settings.GOOGLE_CLIENT_ID
-            if not client_id or client_id == "YOUR_GOOGLE_CLIENT_ID_HERE.apps.googleusercontent.com":
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail=(
-                        "Google OAuth is not configured on this server. "
-                        "Set GOOGLE_CLIENT_ID in .env to your Google Cloud OAuth Client ID."
-                    )
-                )
-
-            id_info = google_id_token.verify_oauth2_token(
-                payload.credential,
-                google_requests.Request(),
-                client_id,
-                clock_skew_in_seconds=10
-            )
-
-            if id_info.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid Google ID token issuer"
-                )
-
-            email = id_info.get("email", "").strip().lower()
-            full_name = (
-                id_info.get("name")
-                or id_info.get("email", "").split("@")[0].replace(".", " ").title()
-            )
-
-        except HTTPException:
-            raise
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=f"Google token verification failed: {exc}"
-            )
-        except Exception as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=f"Google authentication error: {exc}"
-            )
-
-    # ── Path 2: Legacy / Dev fallback — trust email+name from frontend ────────
-    elif payload.email:
-        email = payload.email.strip().lower()
-        full_name = (
-            payload.full_name
-            or email.split("@")[0].replace(".", " ").title()
-        )
-
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Either a Google credential token or an email address is required"
-        )
-
-    if not email or "@" not in email:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="A valid Google email address is required"
-        )
-
-    # ── Upsert the citizen profile ────────────────────────────────────────────
+    # ── Upsert the citizen viewer profile ─────────────────────────────────────
     user = db.query(User).filter(
         (User.email == email) | (User.username == email)
     ).first()
+
+    if user and user.role != "viewer":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Official accounts cannot sign in via Google. Use the SDMA Official login.",
+        )
 
     if not user:
         base_username = email.split("@")[0].replace(".", "_")
