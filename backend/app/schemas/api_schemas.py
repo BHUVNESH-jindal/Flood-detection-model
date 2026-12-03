@@ -96,6 +96,8 @@ class UpdateUserSMSPreferencesRequest(BaseModel):
 class SMSAlertLogOut(BaseModel):
     id: int
     user_id: Optional[int] = None
+    recipient_name: Optional[str] = None
+    phone_number: Optional[str] = None
     area: str
     risk_level: str
     sent_at: datetime
@@ -110,6 +112,38 @@ class SMSLogsOut(BaseModel):
     sms_enabled: bool
     min_risk_level: str
     logs: List[SMSAlertLogOut]
+
+
+class SMSRecipientOut(BaseModel):
+    id: int
+    full_name: str
+    email: Optional[str] = None
+    district: Optional[str] = None
+    phone_number: str
+    sms_opt_in: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SMSRecipientsOut(BaseModel):
+    sms_mode: str
+    total_registered: int
+    total_opted_in: int
+    recipients: List[SMSRecipientOut]
+
+
+class AdminSMSSendRequest(BaseModel):
+    district: Optional[str] = None
+    user_ids: Optional[List[int]] = None
+    message: str = Field(min_length=1, max_length=480)
+
+    @field_validator("message")
+    @classmethod
+    def clean_message(cls, value):
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("SMS message cannot be empty")
+        return cleaned
 
 # --- Donation Ledger Schemas ---
 class DonationTransactionBase(BaseModel):

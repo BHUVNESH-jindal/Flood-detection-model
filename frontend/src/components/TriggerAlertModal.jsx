@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { triggerAlert } from '../api';
 
-export default function TriggerAlertModal({ ward, onClose, onConfirmTrigger }) {
+export default function TriggerAlertModal({ ward, registeredSmsCount = 0, onClose, onConfirmTrigger }) {
   const [step, setStep] = useState(1); // 1: Select & Preview | 2: Execution Confirmation | 3: Dispatch Summary
   const [customNote, setCustomNote] = useState('');
   const [directPhone, setDirectPhone] = useState('+917018703712');
@@ -188,7 +188,9 @@ export default function TriggerAlertModal({ ward, onClose, onConfirmTrigger }) {
                   <MessageSquare className="w-4 h-4 text-emerald-600 shrink-0" />
                   <div>
                     <span className="text-xs font-bold block text-slate-900">Broadcast Channels: WhatsApp (wa.me) + SMS (TextBee / Console)</span>
-                    <span className="text-[10px] text-slate-500 font-medium block">Connected to POST /alerts/trigger for ward subscribers &amp; opted-in district citizens</span>
+                    <span className="text-[10px] text-slate-500 font-medium block">
+                      Connected to POST /alerts/trigger • {registeredSmsCount} opted-in SMS citizen(s) registered in {ward.district}
+                    </span>
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">

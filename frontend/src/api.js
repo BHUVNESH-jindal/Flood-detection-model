@@ -393,6 +393,22 @@ export async function sendAdminTestSms(phoneNumber) {
  });
 }
 
+export async function getAdminSmsRecipients(district) {
+ const query = district && district !== 'ALL' ? `?district=${encodeURIComponent(district)}` : '';
+ return await apiFetch(`/admin/sms/recipients${query}`);
+}
+
+export async function sendAdminDirectSms({ district, userIds, message }) {
+ return await apiFetch('/admin/sms/send', {
+ method: 'POST',
+ body: JSON.stringify({
+ district: district && district !== 'ALL' ? district : null,
+ user_ids: userIds && userIds.length > 0 ? userIds : null,
+ message,
+ })
+ });
+}
+
 // --- Real-Time WebSocket Client ---
 export function connectWebSocket(onMessageCallback) {
  const wsUrl = API_BASE_URL.replace(/^http/, 'ws') + '/ws/telemetry';

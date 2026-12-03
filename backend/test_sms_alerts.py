@@ -511,6 +511,72 @@ class SMSAdminEndpointTests(unittest.TestCase):
         self.assertEqual(body["sms_mode"], "textbee")
         self.assertEqual(body["dispatch_summary"]["sms_mode"], "textbee")
 
+    def test_admin_sms_recipients_and_direct_send_and_logs_include_recipient_info(self):
+        admin_router = import_module("backend.app.routers.admin_router")
+        citizen_in = User(
+            username="reg_in",
+            email="reg.in@example.com",
+            hashed_password="unused",
+            role="viewer",
+            full_name="Registered Opted In",
+            district="Chamoli",
+            phone_number="+919876500001",
+            sms_opt_in=True,
+        )
+        citizen_out = User(
+            username="reg_out",
+            email="reg.out@example.com",
+            hashed_password="unused",
+            role="viewer",
+            full_name="Registered Opted Out",
+            district="Chamoli",
+            phone_number="+919876500002",
+            sms_opt_in=False,
+        )
+        self.session.add_all([citizen_in, citizen_out])
+        self.session.commit()
+
+        # RBAC check
+        self.assertEqual(self.client.get("/admin/sms/recipients").status_code, 401)
+        self.assertEqual(self.client.post("/admin/sms/send", json={"message": "hi"}).status_code, 401)
+
+        rec_res = self.client.get(
+            "/admin/sms/recipients?district=Chamoli",
+            headers={"Authorization": f"Bearer {self.token}"},
+        )
+        self.assertEqual(rec_res.status_code, 200)
+        rec_data = rec_res.json()
+        self.assertEqual(rec_data["total_registered"], 3)  # official + citizen_in + citizen_out
+        self.assertEqual(rec_data["total_opted_in"], 2)    # official + citizen_in
+
+        provider = FakeProvider()
+        with patch.object(admin_router, "get_sms_provider", return_value=provider):
+            send_res = self.client.post(
+                "/admin/sms/send",
+                headers={"Authorization": f"Bearer {self.token}"},
+                json={
+                    "user_ids": [citizen_in.id, citizen_out.id],
+                    "message": "Direct emergency advisory for registered citizens.",
+                },
+            )
+        self.assertEqual(send_res.status_code, 200)
+        send_body = send_res.json()
+        self.assertEqual(send_body["status"], "sent")
+        self.assertEqual(send_body["sent"], 1)
+        self.assertEqual(len(send_body["recipients"]), 1)
+        self.assertEqual(send_body["recipients"][0]["phone_number"], "+919876500001")
+        self.assertEqual(provider.calls[0][0], ["+919876500001"])
+
+        logs_res = self.client.get(
+            "/admin/sms/logs",
+            headers={"Authorization": f"Bearer {self.token}"},
+        )
+        self.assertEqual(logs_res.status_code, 200)
+        latest_log = logs_res.json()["logs"][0]
+        self.assertEqual(latest_log["recipient_name"], "Registered Opted In")
+        self.assertEqual(latest_log["phone_number"], "+919876500001")
+        self.assertEqual(latest_log["risk_level"], "Direct")
+
 
 class SMSUserMigrationTests(unittest.TestCase):
     def test_existing_sqlite_users_get_nullable_phone_and_opt_in_default(self):
