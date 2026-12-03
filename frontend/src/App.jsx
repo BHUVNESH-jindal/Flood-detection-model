@@ -71,6 +71,15 @@ export default function App() {
  setTimeout(() => setToastMessage(null), 4000);
  }
 
+ // Keep active API auth token synchronized with the active portal session
+ useEffect(() => {
+ if (portalMode === 'admin_console' && currentOfficer?.token) {
+ setAuthToken(currentOfficer.token);
+ } else if (portalMode !== 'admin_console' && portalMode !== 'admin_login') {
+ setAuthToken(currentUser?.token || null);
+ }
+ }, [portalMode, currentOfficer, currentUser]);
+
  // Subscribe to native mobile network connectivity
  useEffect(() => {
  const unsubscribe = subscribeNetworkStatus((connected) => {

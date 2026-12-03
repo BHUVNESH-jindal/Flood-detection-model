@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useState } from 'react';
+import { setAuthToken } from '../../api';
 
 const AdminOperationsDashboard = lazy(() => import('./AdminOperationsDashboard'));
 const AdminDonationsLedger = lazy(() => import('./AdminDonationsLedger'));
@@ -11,6 +12,9 @@ export default function AdminConsoleLayout({
   onLogout,
   onReturnToCitizen
 }) {
+  if (currentOfficer?.token) {
+    setAuthToken(currentOfficer.token);
+  }
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'alerts' | 'relief-requests' | 'providers' | 'donations'
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);

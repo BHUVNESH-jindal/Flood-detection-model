@@ -19,6 +19,7 @@ export default function AdminAlertsView({ onShowToast }) {
   const [smsLogsError, setSmsLogsError] = useState(null);
   const [smsRecipientsData, setSmsRecipientsData] = useState({ sms_mode: 'console', total_registered: 0, total_opted_in: 0, recipients: [] });
   const [isLoadingRecipients, setIsLoadingRecipients] = useState(true);
+  const [recipientsError, setRecipientsError] = useState(null);
   const [recipientDistrictFilter, setRecipientDistrictFilter] = useState('ALL');
   const [selectedRecipientIds, setSelectedRecipientIds] = useState([]);
   const [directSmsMessage, setDirectSmsMessage] = useState('');
@@ -60,8 +61,10 @@ export default function AdminAlertsView({ onShowToast }) {
       if (data) {
         setSmsRecipientsData(data);
       }
+      setRecipientsError(null);
     } catch (err) {
       console.error('[AdminAlertsView] Failed to load SMS recipients:', err);
+      setRecipientsError(err.message || 'Failed to load registered SMS recipients');
     } finally {
       setIsLoadingRecipients(false);
     }
@@ -115,10 +118,14 @@ export default function AdminAlertsView({ onShowToast }) {
       .then((data) => {
         if (active && data) {
           setSmsRecipientsData(data);
+          setRecipientsError(null);
         }
       })
       .catch((err) => {
-        if (active) console.error('[AdminAlertsView] Failed to load SMS recipients:', err);
+        if (active) {
+          console.error('[AdminAlertsView] Failed to load SMS recipients:', err);
+          setRecipientsError(err.message || 'Failed to load registered SMS recipients');
+        }
       })
       .finally(() => {
         if (active) setIsLoadingRecipients(false);
@@ -493,6 +500,12 @@ export default function AdminAlertsView({ onShowToast }) {
             </div>
           </div>
 
+          {recipientsError && (
+            <div role="alert" className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+              Could not load registered SMS recipients: {recipientsError}
+            </div>
+          )}
+
           <div className="overflow-x-auto bg-white border border-slate-200 rounded-lg max-h-56 overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-100 border-b border-slate-200 text-slate-700 sticky top-0">
@@ -623,7 +636,11 @@ export default function AdminAlertsView({ onShowToast }) {
                 smsLogsData.logs.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="p-2.5 whitespace-nowrap text-slate-600">
-                      {new Date(row.sent_at).toISOString().replace('T', ' ').slice(0, 19)}
+                      {new Date(
+                        typeof row.sent_at === 'string' && !row.sent_at.endsWith('Z') && !row.sent_at.includes('+')
+                          ? `${row.sent_at}Z`
+                          : row.sent_at
+                      ).toISOString().replace('T', ' ').slice(0, 19)}
                     </td>
                     <td className="p-2.5">
                       <span className="font-semibold text-slate-900 block">{row.recipient_name || '—'}</span>
